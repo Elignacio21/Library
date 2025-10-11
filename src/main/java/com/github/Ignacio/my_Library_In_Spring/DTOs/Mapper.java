@@ -16,16 +16,21 @@ public class Mapper {
                 ,author
                 ,request.getEditorial()
                 ,request.getGender()
-                ,true
-                ,request.getYearOfPublication()
+                ,request.getYearOfPublication(),
+                100//modify
         );
     }
 
     public BookResponse toBookResponse(Book request){
-        return new BookResponse(request.getGender()
-                ,request.getAuthor()
-                ,request.getTitle()
-                ,request.getId()
+        return new BookResponse(
+                request.getId(),
+                request.getTitle(),
+                request.getAuthor().getName(),
+                request.getAuthor().getId(),
+                request.getGender(),
+                request.getAvailableCopies(),
+                request.getTotalCopies(),
+                request.getAvailable()
         );
     }
 
@@ -41,8 +46,8 @@ public class Mapper {
         return new User(
                 request.getUsername(),
                 request.getPassword(),
-                null, // email no viene en el request
-                new ArrayList<>() // roles vacíos o con un rol por defecto
+                null,
+                new ArrayList<>()
         );
     }
 

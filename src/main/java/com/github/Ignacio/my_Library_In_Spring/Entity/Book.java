@@ -1,13 +1,10 @@
 package com.github.Ignacio.my_Library_In_Spring.Entity;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
-import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -30,20 +27,27 @@ public class Book {
 
     private String title;
 
+    @Positive
+    private Integer availableCopies;
+
+    @Positive
+    private Integer totalCopies;
+
     private boolean available;
 
     @OneToMany(mappedBy = "book")
     private List<Loan> loans;
 
     @Positive
-    private int yearOfPublication;
+    private Integer yearOfPublication;
 
     public Book(){};
 
-    public Book(String title, Long authorId, String editorial, String gender, boolean available, Integer yearOfPublication){}
 
     //for testing
-    public Book(Long id,String title, Author author, String editorial, String gender, boolean available, int yearOfPublication) {
+    public Book(Long id,String title, Author author, String editorial, String gender, boolean available, Integer yearOfPublication,Integer totalCopies,Integer availableCopies) {
+        this.availableCopies = availableCopies;
+        this.totalCopies = totalCopies;
         this.id = id;
         this.title = title;
         this.author = author;
@@ -53,13 +57,32 @@ public class Book {
         this.yearOfPublication = yearOfPublication;
     }
 
-    public Book(String title, Author author, String editorial, String gender, boolean available, int yearOfPublication) {
+    //for service
+    public Book(String title, Author author, String editorial, String gender, int yearOfPublication,Integer totalCopies) {
         this.title = title;
         this.author = author;
         this.editorial = editorial;
         this.gender = gender;
-        this.available = available;
+        this.available = totalCopies > 0;
+        this.totalCopies = totalCopies;
+        this.availableCopies = totalCopies;
         this.yearOfPublication = yearOfPublication;
+    }
+
+    public Integer getAvailableCopies() {
+        return availableCopies;
+    }
+
+    public void setAvailableCopies(Integer availableCopies) {
+        this.availableCopies = availableCopies;
+    }
+
+    public Integer getTotalCopies() {
+        return totalCopies;
+    }
+
+    public void setTotalCopies(Integer totalCopies) {
+        this.totalCopies = totalCopies;
     }
 
     public Long getId() {
@@ -90,7 +113,7 @@ public class Book {
         this.gender = gender;
     }
 
-    public boolean isAvailable() {
+    public boolean getAvailable() {
         return available;
     }
 
@@ -102,7 +125,7 @@ public class Book {
         return yearOfPublication;
     }
 
-    public void setYearOfPublication(int yearOfPublication) {
+    public void setYearOfPublication(Integer yearOfPublication) {
         this.yearOfPublication = yearOfPublication;
     }
 

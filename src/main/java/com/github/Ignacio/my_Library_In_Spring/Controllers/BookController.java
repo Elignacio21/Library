@@ -68,7 +68,7 @@ public class BookController {
     }
 
     @PutMapping("putById/{id}")
-    public ResponseEntity<?> putBookId(@PathVariable int id, BookRequest request){
+    public ResponseEntity<?> putBookId(@PathVariable int id,@RequestBody @Valid BookRequest request){
         logger.info("Fully updating book ID: {}", id);
         BookResponse update = service.putBookById((long)id,request);
         logger.info("Book ID: {} fully updated", id);
@@ -81,5 +81,11 @@ public class BookController {
         BookResponse update = service.putBookByName(name,request);
         logger.info("Book '{}' fully updated", name);
         return ResponseEntity.ok(update);
+    }
+
+    @DeleteMapping("deleteById/{id}")
+    public ResponseEntity<?> deleteBook(@PathVariable int id){
+        boolean result = service.deleteBookById((long)id);
+        return ResponseEntity.ok(result);
     }
 }

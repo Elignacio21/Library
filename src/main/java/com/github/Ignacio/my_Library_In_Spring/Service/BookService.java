@@ -123,7 +123,7 @@ public class BookService implements BookServiceInterface {
                         return new NotFoundException("Author with id: " + update.getAuthorId() + " not found");
                     });
         }
-
+        logger.info("Updating fields the book ");
         bookUpdate.setTitle(update.getTitle());
         bookUpdate.setGender(update.getGender());
         bookUpdate.setYearOfPublication(update.getYearOfPublication());

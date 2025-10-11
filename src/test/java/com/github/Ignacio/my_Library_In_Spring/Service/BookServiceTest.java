@@ -62,13 +62,21 @@ class BookServiceTest {
                 "Ballantine Books",
                 "Ciencia Ficción",
                 true,
-                1953
+                1953,
+                 100,
+                 50
         );
 
-         response = new BookResponse(book.getGender()
-                , author
-                , book.getTitle()
-                , book.getId());
+         response = new BookResponse(
+                 book.getId(),
+                 book.getTitle(),
+                 book.getAuthor().getName(),
+                 book.getAuthor().getId(),
+                 book.getGender(),
+                 book.getAvailableCopies(),
+                 book.getTotalCopies(),
+                 book.getAvailable()
+         );
 
 
          request = new BookRequest(book.getTitle()
@@ -80,6 +88,11 @@ class BookServiceTest {
 
     @Test
     void getAllBooks() {
+        Author author2 = new Author(2L
+                , "Jane Austen"
+                ,"Argentina"
+                ,"Fue un escritor, poeta y ensayista argentino, figura clave de la literatura en lengua española.");
+
         Book book2 =  new Book(
                 2L,
                 "Kafka en la orilla",
@@ -87,17 +100,20 @@ class BookServiceTest {
                 "Shinchosha",
                 "Realismo mágico",
                 true,
-                2002
+                2002,
+                100,
+                50
         );
-        Author author2 = new Author(2L
-                , "Jane Austen"
-                ,"Argentina"
-                ,"Fue un escritor, poeta y ensayista argentino, figura clave de la literatura en lengua española.");
-
-        BookResponse response2 = new BookResponse(book2.getGender()
-                ,author2
-                ,book2.getTitle()
-                ,book2.getId());
+        BookResponse response2 = new BookResponse(
+                book2.getId(),
+                book2.getTitle(),
+                book2.getAuthor().getName(),
+                book2.getAuthor().getId(),
+                book2.getGender(),
+                book2.getAvailableCopies(),
+                book2.getTotalCopies(),
+                book2.getAvailable()
+        );
 
         List<Book>list = List.of(book,book2);
         //when
@@ -318,15 +334,17 @@ class BookServiceTest {
     @Test
     void patchBookById() {
         Book bookExpected = new Book(1L,
-                "1984", // título distinto
+                "1984",
                 new Author(2L,
                         "George Orwell",
                         "Reino Unido",
                         "Novelista, ensayista y periodista británico."),
-                "Secker & Warburg", // editorial distinta
-                "Distopía", // género distinto
+                "Secker & Warburg",
+                "Distopía",
                 true,
-                1949 // año distinto
+                1949 ,
+                100,
+                50
         );
 
         Map<String,Object> request = new HashMap<>();
@@ -367,15 +385,17 @@ class BookServiceTest {
     @Test
     void patchBookByName() {
         Book bookExpected = new Book(1L,
-                "1984", // título distinto
+                "1984",
                 new Author(2L,
                         "George Orwell",
                         "Reino Unido",
                         "Novelista, ensayista y periodista británico."),
-                "Secker & Warburg", // editorial distinta
-                "Distopía", // género distinto
+                "Secker & Warburg",
+                "Distopía",
                 true,
-                1949 // año distinto
+                1949 ,
+                100,
+                50
         );
 
         Map<String,Object> request = new HashMap<>();

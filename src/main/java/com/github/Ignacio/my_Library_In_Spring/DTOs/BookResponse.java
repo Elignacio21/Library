@@ -5,16 +5,50 @@ import com.github.Ignacio.my_Library_In_Spring.Entity.Author;
 public class BookResponse {
     private Long id ;
     private String title;
-    private Author author;
+    private String authorName;
+    private Long authorId;
     private String gender;
+    private Integer availableCopies;
+    private Integer totalCopies;
+    private boolean available;
 
     public BookResponse(){}
 
-    public BookResponse(String gender, Author author, String title, Long id) {
-        this.gender = gender;
-        this.author = author;
-        this.title = title;
+    public BookResponse(Long id, String title, String authorName, Long authorId,
+                        String gender, Integer availableCopies, Integer totalCopies,
+                        boolean available) {
         this.id = id;
+        this.title = title;
+        this.authorName = authorName;
+        this.authorId = authorId;
+        this.gender = gender;
+        this.availableCopies = availableCopies;
+        this.totalCopies = totalCopies;
+        this.available = available;
+    }
+
+    public Integer getAvailableCopies() {
+        return availableCopies;
+    }
+
+    public void setAvailableCopies(Integer availableCopies) {
+        this.availableCopies = availableCopies;
+    }
+
+    public Integer getTotalCopies() {
+        return totalCopies;
+    }
+
+    public void setTotalCopies(Integer totalCopies) {
+        this.totalCopies = totalCopies;
+    }
+
+    public boolean isAvailable() {
+        return available;
+    }
+
+    public void setAvailable(boolean available) {
+        this.available = available;
     }
 
     public Long getId() {
@@ -33,12 +67,20 @@ public class BookResponse {
         this.title = title;
     }
 
-    public Author getAuthor() {
-        return author;
+    public String getAuthorName() {
+        return authorName;
     }
 
-    public void setAuthor(Author author) {
-        this.author = author;
+    public Long getAuthorId() {
+        return authorId;
+    }
+
+    public void setAuthorId(Long authorId) {
+        this.authorId = authorId;
+    }
+
+    public void setAuthorName(String authorName) {
+        this.authorName = authorName;
     }
 
     public String getGender() {

@@ -26,7 +26,7 @@ public class  AuthorResponse {
         this.biography = biography;
     }
 
-    private Long getId() {
+    public Long getId() {
         return id;
     }
 

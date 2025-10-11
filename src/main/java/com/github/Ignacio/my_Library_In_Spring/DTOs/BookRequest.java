@@ -2,6 +2,7 @@ package com.github.Ignacio.my_Library_In_Spring.DTOs;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 public class BookRequest {
@@ -9,13 +10,15 @@ public class BookRequest {
     @NotBlank
     private String title;
 
-    @Valid
+    @NotNull(message = "Author ID must not be null")
+    @Positive(message = "Author ID must be a positive number")
     private Long authorId;
 
     @NotBlank
     private String gender;
 
-    @Positive
+    @NotNull(message = "Year of publication must not be null")
+    @Positive(message = "Year of publication must be a positive number")
     private Integer yearOfPublication;
 
     @NotBlank
