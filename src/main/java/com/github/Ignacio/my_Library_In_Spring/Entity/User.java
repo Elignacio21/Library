@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
@@ -24,26 +25,51 @@ public class User {
     @Email(message = "email structure not valid")
     private String email;
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "role")
     private List<String> roles;
 
+    private boolean isPenalized;
+
+    private LocalDateTime penalityDate;
+
     public User(){}
 
+    //for test
     public User(Long id, String name, String password, String email, List<String> roles) {
         this.id = id;
         this.name = name;
         this.password = password;
         this.email = email;
         this.roles = roles;
+        this.isPenalized = false;
+        this.penalityDate = null;
     }
 
     public User(String name, String password, String email, List<String> roles) {
         this.name = name;
         this.password = password;
         this.email = email;
+        this.isPenalized = false;
+        this.penalityDate = null;
         this.roles = roles;
+    }
+
+    public boolean isPenalized() {
+        return isPenalized;
+    }
+
+    public void setPenalized(boolean penalized) {
+        isPenalized = penalized;
+    }
+
+    public LocalDateTime getPenalityDate() {
+        return penalityDate;
+    }
+
+    public void setPenalityDate(LocalDateTime penalityDate) {
+        this.penalityDate = penalityDate;
     }
 
     public Long getId() {

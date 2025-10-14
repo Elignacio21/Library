@@ -12,10 +12,11 @@ public class UserResponse {
     @NotBlank(message = "token not valid")
     private String token;
 
+
     @NotNull
     private List<String> roles;
 
-    public UserResponse(String username, String token, List<String> roles) {
+    public UserResponse(String username, String token,List<String> roles) {
         this.username = username;
         this.token = token;
         this.roles = roles;

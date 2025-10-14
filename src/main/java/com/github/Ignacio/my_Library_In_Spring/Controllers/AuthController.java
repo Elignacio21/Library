@@ -49,7 +49,6 @@ public class AuthController {
 
         String token = utils.generateTokenByName(details);
         List<String> roles = details.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
-
         UserResponse response = new UserResponse(details.getUsername(), token,roles);
         return ResponseEntity.ok(response);
     }

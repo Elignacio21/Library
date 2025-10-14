@@ -59,4 +59,11 @@ public class Mapper {
         );
     }
 
+    public UserPublicResponse toUserPublicResponse(User user){
+        return new UserPublicResponse(
+                user.getId()
+                , user.getName()
+                ,user.getRoles());
+    }
+
 }

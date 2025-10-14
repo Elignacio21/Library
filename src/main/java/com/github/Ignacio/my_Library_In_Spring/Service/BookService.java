@@ -1,15 +1,15 @@
 package com.github.Ignacio.my_Library_In_Spring.Service;
 
-import com.github.Ignacio.my_Library_In_Spring.DTOs.BookRequest;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.BookResponse;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.*;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Author;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Book;
 import com.github.Ignacio.my_Library_In_Spring.HandingError.NotBooksAvailableException;
 import com.github.Ignacio.my_Library_In_Spring.HandingError.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryAuthor;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
+import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.BookServiceInterface;
+import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.UserServiceInterface;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -77,8 +77,7 @@ public class BookService implements BookServiceInterface {
                 ));
 
         logger.debug("Author found: {} - {}", author.getId(), author.getName());
-
-        Book addBook = mapper.toEntityBook(input,author); // ← Pasar el author
+        Book addBook = mapper.toEntityBook(input,author);
 
         logger.debug("Saving new book: {}", addBook.getTitle());
         repoBook.save(addBook);
@@ -171,7 +170,7 @@ public class BookService implements BookServiceInterface {
         }
 
         repoBook.save(bookUpdate);
-        logger.info("Book with id {} updated successfully",title);
+        logger.info("Book with title {} updated successfully",title);
         return mapper.toBookResponse(bookUpdate);
     }
 
@@ -181,26 +180,21 @@ public class BookService implements BookServiceInterface {
                 book.setTitle((String) value);
             }
                 break;
-
             case "author" : if(value instanceof Author){
                 book.setAuthor((Author) value);
             }
                 break;
-
             case "gender" : if(value instanceof String){
                 book.setGender((String) value);
             }
                 break;
-
             case "yearOfPublication": if(value instanceof Number){
                 book.setYearOfPublication(((Number) value).intValue());
             }
                 break;
-
             case "editorial" : if(value instanceof String){
                 book.setEditorial((String) value);
             }
-
                 break;
 
             default:throw  new IllegalArgumentException("Field "+key +"not found");
