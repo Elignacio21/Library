@@ -1,14 +1,14 @@
-package com.github.Ignacio.my_Library_In_Spring.Service.interfaces;
+package com.github.Ignacio.my_Library_In_Spring.Service;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.UserPublicResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.UserRequest;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
-import com.github.Ignacio.my_Library_In_Spring.HandingError.NotFoundUserException;
+import com.github.Ignacio.my_Library_In_Spring.HandingError.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
+import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.UserServiceInterface;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -31,7 +31,7 @@ public class UserService implements UserServiceInterface {
     public UserPublicResponse getUserById(Long id) {
         User user = repositoryUser.findById(id)
                 .orElseThrow(() ->{
-                    return new NotFoundUserException("User With id "+id+" not found");
+                    return new NotFoundException("User With id "+id+" not found");
                 });
 
         return mapper.toUserPublicResponse(user);
@@ -82,7 +82,7 @@ public class UserService implements UserServiceInterface {
             repositoryUser.delete(user);
             return true;
         }).orElseThrow(() -> {
-            return new NotFoundUserException("User not exist");
+            return new NotFoundException("User not exist");
         });
     }
 
@@ -90,7 +90,7 @@ public class UserService implements UserServiceInterface {
     public UserPublicResponse putUserById(Long id, UserRequest update) {
         User user = repositoryUser.findById(id).orElseThrow(
                 () -> {
-                    return new NotFoundUserException("User not exist with id "+ id);
+                    return new NotFoundException("User not exist with id "+ id);
                 });
         user.setPassword(update.getPassword());
         user.setName(update.getUsername());
@@ -127,7 +127,7 @@ public class UserService implements UserServiceInterface {
             });
             return repositoryUser.save(user);
         }).orElseThrow(() -> {
-            return new NotFoundUserException("User with id: " + id + " not found");
+            return new NotFoundException("User with id: " + id + " not found");
         });
 
         return mapper.toUserPublicResponse(userUpdate);

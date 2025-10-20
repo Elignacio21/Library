@@ -15,12 +15,10 @@ public class Loan {
     @Positive
     private Integer stock;
 
-    @Valid
     @ManyToOne
     @JoinColumn(name = "book_id")
     private Book book;
 
-    @Valid
     @ManyToOne
     @JoinColumn(name ="user_id")
     private User user;
@@ -31,8 +29,12 @@ public class Loan {
 
     private boolean returned;
 
-    public Loan(){}
+    public Loan(){
+        this.loanDate = LocalDateTime.now();
+        this.returned = false;
+    }
 
+    //for test
     public Loan(Long id,Integer stock, Book book, User user, LocalDateTime returnDate, LocalDateTime loanDate, boolean returned) {
         this.id = id;
         this.stock = stock;
@@ -41,6 +43,14 @@ public class Loan {
         this.returnDate = returnDate;
         this.loanDate = loanDate;
         this.returned = returned;
+    }
+
+    public Loan(Integer stock,Book book , User user){
+        this.stock = stock;
+        this.book = book;
+        this.user = user;
+        this.loanDate = LocalDateTime.now();
+        this.returned = false;
     }
 
     public Long getId() {

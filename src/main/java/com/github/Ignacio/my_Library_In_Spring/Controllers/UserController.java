@@ -2,13 +2,14 @@ package com.github.Ignacio.my_Library_In_Spring.Controllers;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.UserPublicResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.UserRequest;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.UserResponse;
-import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.UserService;
+import com.github.Ignacio.my_Library_In_Spring.Service.LoanService;
+import com.github.Ignacio.my_Library_In_Spring.Service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -17,6 +18,9 @@ import java.util.Map;
 public class UserController {
     @Autowired
     private UserService service;
+
+    @Autowired
+    private LoanService loanService;
 
     @GetMapping("/all")
     public ResponseEntity<?> getAllUsers(){
@@ -52,5 +56,12 @@ public class UserController {
     public ResponseEntity<?> deleteById(@PathVariable Long id){
         boolean result = service.deleteUserById(id);
         return ResponseEntity.ok(result);
+    }
+
+    @PatchMapping("/applyPenalty/{id}")
+    public ResponseEntity<?> apply(@PathVariable Long id){
+        loanService.applyPenalty(id, LocalDateTime.now().plusDays(30));
+
+        return ResponseEntity.ok(true);
     }
 }

@@ -82,8 +82,6 @@ public class GlobalExceptionHandler {
                 ,"Forbidden"
                 ,"You do not have permission to access this resource."
                 , uri,LocalDateTime.now() );
-
-
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(result);
     }
 
@@ -94,9 +92,9 @@ public class GlobalExceptionHandler {
         List<ValidationDetail> details = ex.getConstraintViolations()
                 .stream()
                 .map(violation -> new ValidationDetail(
-                        violation.getPropertyPath().toString(),   // campo que falló
+                        violation.getPropertyPath().toString(),
                         violation.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName(), // tipo de validación
-                        violation.getMessage()                    // mensaje
+                        violation.getMessage()
                 ))
                 .toList();
 
@@ -110,7 +108,28 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiError);
+    }
 
+    @ExceptionHandler(UnauthorizedUserException.class)
+    public ResponseEntity<?> unauthorizedUserException(UnauthorizedUserException ex , WebRequest request){
+        String uri = request.getDescription(false).replace("uri=", "");
+        ApiError result = new ApiError(
+                HttpStatus.FORBIDDEN.value()
+                ,"UNAUTHORIZED"
+                ,ex.getMessage()
+                ,uri,LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(result);
+    }
 
+    @ExceptionHandler(LoanValidationException.class)
+    public ResponseEntity<?> loanValidationException(UnauthorizedUserException ex , WebRequest request) {
+        String uri = request.getDescription(false).replace("uri=", "");
+        ApiError result = new ApiError(
+                HttpStatus.BAD_REQUEST.value()
+                , "BAD_REQUEST"
+                , ex.getMessage()
+                , uri, LocalDateTime.now()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);
     }
 }
