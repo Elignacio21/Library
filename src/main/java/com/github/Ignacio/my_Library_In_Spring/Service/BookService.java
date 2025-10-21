@@ -230,48 +230,62 @@ public class BookService implements BookServiceInterface {
         return mapper.toBookResponse(bookUpdate);
     }
 
-    public List<BookResponse> getBooksAvailable(){
+    public List<BookResponse> getBooksAvailable() {
+        logger.info("Fetching all books marked as available");
         List<Book> list = repoBook.findBookIsAvailable();
 
-        if(list.isEmpty()){
-            throw new NotBooksAvailableException("there are not book available");
+        if (list.isEmpty()) {
+            logger.warn("No available books found in the database");
+            throw new NotBooksAvailableException("There are no books available");
         }
 
-        return list.stream().map(book -> mapper.toBookResponse(book)).toList();
+        logger.debug("Found {} available books", list.size());
+        return list.stream().map(mapper::toBookResponse).toList();
     }
 
-    public List<BookResponse> getBooksNotAvailable(){
+    public List<BookResponse> getBooksNotAvailable() {
+        logger.info("Fetching all books marked as not available");
         List<Book> list = repoBook.findBookIsNotAvailable();
 
-        if(list.isEmpty()){
-            throw new NotBooksAvailableException("there are not book not available");
+        if (list.isEmpty()) {
+            logger.warn("No unavailable books found in the database");
+            throw new NotBooksAvailableException("There are no books marked as not available");
         }
 
-        return list.stream().map(book -> mapper.toBookResponse(book)).toList();
+        logger.debug("Found {} books marked as not available", list.size());
+        return list.stream().map(mapper::toBookResponse).toList();
     }
 
-    public List<BookResponse> getBookWithCopiesGreaterThan(Integer cant){
-        if(cant < 0){
-            throw new IllegalArgumentException("the amount must be positive");
+    public List<BookResponse> getBookWithCopiesGreaterThan(Integer cant) {
+        logger.info("Searching for books with copies greater than {}", cant);
+
+        if (cant < 0) {
+            logger.error("Invalid argument: negative number of copies ({})", cant);
+            throw new IllegalArgumentException("The amount must be positive");
         }
 
         List<Book> list = repoBook.findBooksWithCopiesGreaterThan(cant);
 
-        if(list.isEmpty()){
-            throw new NotBooksAvailableException("there are book with quantity "+cant+" available");
+        if (list.isEmpty()) {
+            logger.warn("No books found with copies greater than {}", cant);
+            throw new NotBooksAvailableException("There are no books with quantity " + cant + " available");
         }
 
-        return list.stream().map(book -> mapper.toBookResponse(book)).toList();
+        logger.debug("Found {} books with copies greater than {}", list.size(), cant);
+        return list.stream().map(mapper::toBookResponse).toList();
     }
 
-    public List<BookResponse> getBookByGender(String gender){
+    public List<BookResponse> getBookByGender(String gender) {
+        logger.info("Searching for books by gender: '{}'", gender);
         List<Book> list = repoBook.findBookByGender(gender);
 
-        if(list.isEmpty()){
-            throw new NotBooksAvailableException("Gender not register");
+        if (list.isEmpty()) {
+            logger.warn("No books found for gender: '{}'", gender);
+            throw new NotBooksAvailableException("Gender not registered");
         }
 
-        return list.stream().map(book -> mapper.toBookResponse(book)).toList();
+        logger.debug("Found {} books with gender '{}'", list.size(), gender);
+        return list.stream().map(mapper::toBookResponse).toList();
     }
 
 }

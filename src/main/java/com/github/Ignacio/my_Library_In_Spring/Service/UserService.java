@@ -8,6 +8,8 @@ import com.github.Ignacio.my_Library_In_Spring.HandingError.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.UserServiceInterface;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,6 +22,7 @@ import java.util.Map;
 
 @Service
 public class UserService implements UserServiceInterface {
+    private static final Logger logger = LoggerFactory.getLogger(UserService.class);
 
     @Autowired
     private RepositoryUser repositoryUser;
@@ -29,31 +32,41 @@ public class UserService implements UserServiceInterface {
 
     @Override
     public UserPublicResponse getUserById(Long id) {
+        logger.info("Fetching user with ID {}", id);
+
         User user = repositoryUser.findById(id)
-                .orElseThrow(() ->{
-                    return new NotFoundException("User With id "+id+" not found");
+                .orElseThrow(() -> {
+                    logger.error("User with ID {} not found", id);
+                    return new NotFoundException("User with id " + id + " not found");
                 });
 
+        logger.debug("User with ID {} retrieved successfully", id);
         return mapper.toUserPublicResponse(user);
     }
 
     @Override
     public List<UserPublicResponse> getAllUsers() {
-        List<User>list = repositoryUser.findAll();
+        logger.info("Fetching all users");
 
-        if(list.isEmpty()){
-            return List.of();
+        List<User> list = repositoryUser.findAll();
+
+        if (list.isEmpty()) {
+            logger.warn("No users found in the database");
+            throw new NotFoundException("List of users is empty");
         }
 
-        return list.stream().map(user -> mapper.toUserPublicResponse(user)).toList();
+        logger.debug("Fetched {} users from database", list.size());
+        return list.stream().map(mapper::toUserPublicResponse).toList();
     }
 
     @Override
     public UserPublicResponse post(UserRequest input) {
-        User user = new User();
+        logger.info("Creating new user with username '{}'", input.getUsername());
 
-        user.setEmail(input.getUsername()+"@gmail.com");
+        User user = new User();
+        user.setEmail(input.getUsername() + "@gmail.com");
         user.setName(input.getUsername());
+
         String password = passwordEncoder().encode(input.getPassword());
         user.setPassword(password);
 
@@ -61,40 +74,53 @@ public class UserService implements UserServiceInterface {
         List<String> assignedRoles;
         if (usernameLower.startsWith("agustin")) {
             assignedRoles = Arrays.asList("ROLE_ADMIN", "ROLE_USER");
+            logger.debug("Assigned roles {} to user '{}'", assignedRoles, input.getUsername());
         } else {
             assignedRoles = Arrays.asList("ROLE_USER");
         }
+
         user.setRoles(assignedRoles);
         user.setPenalized(false);
         user.setPenalityDate(null);
 
         repositoryUser.save(user);
+
+        logger.info("User '{}' created successfully with roles {}", input.getUsername(), assignedRoles);
         return mapper.toUserPublicResponse(user);
     }
 
-    public PasswordEncoder passwordEncoder(){
+    public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
     @Override
     public boolean deleteUserById(Long id) {
-        return repositoryUser.findById(id).map(user ->{
+        logger.info("Attempting to delete user with ID {}", id);
+
+        return repositoryUser.findById(id).map(user -> {
             repositoryUser.delete(user);
+            logger.info("User with ID {} deleted successfully", id);
             return true;
         }).orElseThrow(() -> {
+            logger.error("User with ID {} not found for deletion", id);
             return new NotFoundException("User not exist");
         });
     }
 
     @Override
     public UserPublicResponse putUserById(Long id, UserRequest update) {
-        User user = repositoryUser.findById(id).orElseThrow(
-                () -> {
-                    return new NotFoundException("User not exist with id "+ id);
-                });
+        logger.info("Updating user with ID {}", id);
+
+        User user = repositoryUser.findById(id).orElseThrow(() -> {
+            logger.error("User with ID {} not found for update", id);
+            return new NotFoundException("User not exist with id " + id);
+        });
+
         user.setPassword(update.getPassword());
         user.setName(update.getUsername());
         repositoryUser.save(user);
+
+        logger.info("User with ID {} updated successfully", id);
         return mapper.toUserPublicResponse(user);
     }
 
@@ -102,6 +128,7 @@ public class UserService implements UserServiceInterface {
         switch (key) {
             case "username":
                 if (value instanceof String && !((String) value).isBlank()) {
+                    logger.debug("Patching username for user ID {}", user.getId());
                     user.setName((String) value);
                 }
                 break;
@@ -109,44 +136,61 @@ public class UserService implements UserServiceInterface {
                 if (value instanceof String) {
                     String password = (String) value;
                     if (password.length() >= 5) {
+                        logger.debug("Patching password for user ID {}", user.getId());
                         user.setPassword(password);
                     } else {
+                        logger.warn("Password update rejected: too short for user ID {}", user.getId());
                         throw new IllegalArgumentException("Password must be at least 5 characters long");
                     }
                 }
                 break;
             default:
+                logger.error("Invalid patch field '{}' for user ID {}", key, user.getId());
                 throw new IllegalArgumentException("Field " + key + " not found");
         }
     }
+
     @Override
     public UserPublicResponse patchUserById(Long id, Map<String, Object> update) {
+        logger.info("Patching user with ID {}", id);
+
         User userUpdate = repositoryUser.findById(id).map(user -> {
-            update.forEach((key, value) -> {
-                applyUserPatch(user, key, value);
-            });
+            update.forEach((key, value) -> applyUserPatch(user, key, value));
             return repositoryUser.save(user);
         }).orElseThrow(() -> {
+            logger.error("User with ID {} not found for patching", id);
             return new NotFoundException("User with id: " + id + " not found");
         });
 
+        logger.info("User with ID {} patched successfully", id);
         return mapper.toUserPublicResponse(userUpdate);
     }
 
-    public List<UserPublicResponse> getUsersPenalized(){
+    public List<UserPublicResponse> getUsersPenalized() {
+        logger.info("Fetching all penalized users");
+
         List<User> list = repositoryUser.findUserByIsPenalized();
 
-        if(list.isEmpty()){
+        if (list.isEmpty()) {
+            logger.warn("No penalized users found");
             throw new NotFoundException("Not found Users with field 'isPenalized' = TRUE");
         }
-        return list.stream().map(user -> mapper.toUserPublicResponse(user)).toList();
+
+        logger.debug("Fetched {} penalized users", list.size());
+        return list.stream().map(mapper::toUserPublicResponse).toList();
     }
 
-    public List<UserPublicResponse> getUsersIsNotPenalized(){
+    public List<UserPublicResponse> getUsersIsNotPenalized() {
+        logger.info("Fetching all non-penalized users");
+
         List<User> list = repositoryUser.findUserByIsNotPenalized();
-        if(list.isEmpty()){
+
+        if (list.isEmpty()) {
+            logger.warn("No non-penalized users found");
             throw new NotFoundException("Not found Users with field 'isPenalized' = FALSE");
         }
-        return list.stream().map(user -> mapper.toUserPublicResponse(user)).toList();
+
+        logger.debug("Fetched {} non-penalized users", list.size());
+        return list.stream().map(mapper::toUserPublicResponse).toList();
     }
 }
