@@ -132,4 +132,21 @@ public class UserService implements UserServiceInterface {
 
         return mapper.toUserPublicResponse(userUpdate);
     }
+
+    public List<UserPublicResponse> getUsersPenalized(){
+        List<User> list = repositoryUser.findUserByIsPenalized();
+
+        if(list.isEmpty()){
+            throw new NotFoundException("Not found Users with field 'isPenalized' = TRUE");
+        }
+        return list.stream().map(user -> mapper.toUserPublicResponse(user)).toList();
+    }
+
+    public List<UserPublicResponse> getUsersIsNotPenalized(){
+        List<User> list = repositoryUser.findUserByIsNotPenalized();
+        if(list.isEmpty()){
+            throw new NotFoundException("Not found Users with field 'isPenalized' = FALSE");
+        }
+        return list.stream().map(user -> mapper.toUserPublicResponse(user)).toList();
+    }
 }

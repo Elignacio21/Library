@@ -175,4 +175,10 @@ public class AuthorService implements AuthorServiceInterface {
             return new NotFoundException("Book not with id: "+id+" not deleted");
         });
     }
+
+    public List<AuthorResponse> getUsersByNationality(String nationality){
+        return repoAuthor.findAuthorByNationality(nationality)
+                .stream()
+                .map(author -> mapper.toAuthorResponse(author)).toList();
+    }
 }

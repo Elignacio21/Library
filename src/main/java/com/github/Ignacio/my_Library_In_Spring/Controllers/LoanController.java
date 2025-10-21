@@ -12,13 +12,13 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/loan")
+@RequestMapping("/loans")
 public class LoanController {
 
     @Autowired
     private LoanService service;
 
-    @PostMapping("/post")
+    @PostMapping
     public ResponseEntity<?> post(@RequestBody @Valid LoanRequest request) throws IllegalAccessException {
         LoanResponse result = service.createLoan(request);
         return ResponseEntity.ok(result);
@@ -30,15 +30,21 @@ public class LoanController {
         return ResponseEntity.ok(result);
     }
 
-    @PatchMapping("/return/{id}")
+    @PatchMapping("/{id}")
     public ResponseEntity<LoanResponse> returnLoan(@PathVariable Long id){
         LoanResponse result = service.returnLoan(id);
         return  ResponseEntity.ok(result);
     }
 
-    @GetMapping("/get/{id}")
+    @GetMapping("/{id}")
     public ResponseEntity<?> get(@PathVariable Long id){
         LoanResponse result = service.getLoanById(id);
         return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/getLoansByUserId/{id}")
+    public ResponseEntity<List<LoanResponse>> getLoansByUserId(@PathVariable Long id){
+        List<LoanResponse> list = service.getLoansByUserId(id);
+        return ResponseEntity.ok(list);
     }
 }

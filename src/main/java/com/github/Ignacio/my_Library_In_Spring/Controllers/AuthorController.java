@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/author")
+@RequestMapping("/authors")
 public class AuthorController {
 
     private static final Logger logger = LoggerFactory.getLogger(AuthorController.class);
@@ -23,7 +23,7 @@ public class AuthorController {
     @Autowired
     private AuthorService service;
 
-    @GetMapping("/getAll")
+    @GetMapping
     public ResponseEntity<List<AuthorResponse>> getAllAuthors() {
         logger.info("Request to get all authors");
         List<AuthorResponse> authors = service.getAllAuthors();
@@ -37,28 +37,28 @@ public class AuthorController {
         return ResponseEntity.ok(authors);
     }
 
-    @GetMapping("/getById/{id}")
+    @GetMapping("/{id}")
     public ResponseEntity<AuthorResponse> getAuthorById(@PathVariable Long id) {
         logger.info("Request to get author by id: {}", id);
         AuthorResponse response = service.getAuthorById(id);
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/getByName/{name}")
+    @GetMapping("/name/{name}")
     public ResponseEntity<AuthorResponse> getAuthorByName(@PathVariable String name) {
         logger.info("Request to get author by name: {}", name);
         AuthorResponse response = service.getAuthorByName(name);
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/post")
+    @PostMapping
     public ResponseEntity<AuthorResponse> postAuthor(@RequestBody @Valid AuthorRequest input) {
         logger.info("Request to create new author");
         AuthorResponse response = service.post(input);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @PutMapping("/putById/{id}")
+    @PutMapping("/{id}")
     public ResponseEntity<AuthorResponse> putAuthorById(@PathVariable Long id,
                                                         @RequestBody @Valid AuthorRequest request) {
         logger.info("Request to update author by id: {}", id);
@@ -66,7 +66,7 @@ public class AuthorController {
         return ResponseEntity.ok(response);
     }
 
-    @PutMapping("/putByName/{name}")
+    @PutMapping("/name/{name}")
     public ResponseEntity<AuthorResponse> putAuthorByName(@PathVariable String name,
                                                           @RequestBody @Valid AuthorRequest request) {
         logger.info("Request to update author by name: {}", name);
@@ -74,7 +74,7 @@ public class AuthorController {
         return ResponseEntity.ok(response);
     }
 
-    @PatchMapping("/patchById/{id}")
+    @PatchMapping("/{id}")
     public ResponseEntity<AuthorResponse> patchAuthorById(@PathVariable Long id,
                                                           @RequestBody Map<String, Object> updates) {
         logger.info("Request to patch author by id: {}", id);
@@ -82,7 +82,7 @@ public class AuthorController {
         return ResponseEntity.ok(response);
     }
 
-    @PatchMapping("/patchByName/{name}")
+    @PatchMapping("/name/{name}")
     public ResponseEntity<AuthorResponse> patchAuthorByName(@PathVariable String name,
                                                             @RequestBody Map<String, Object> updates) {
         logger.info("Request to patch author by name: {}", name);
@@ -90,7 +90,7 @@ public class AuthorController {
         return ResponseEntity.ok(response);
     }
 
-    @DeleteMapping("/deleteById/{id}")
+    @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteAuthorById(@PathVariable Long id) {
         logger.info("Request to delete author by id: {}", id);
         service.deleteAuthorById(id);

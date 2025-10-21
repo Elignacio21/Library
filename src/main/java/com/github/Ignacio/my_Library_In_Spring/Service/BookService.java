@@ -7,9 +7,7 @@ import com.github.Ignacio.my_Library_In_Spring.HandingError.NotBooksAvailableExc
 import com.github.Ignacio.my_Library_In_Spring.HandingError.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryAuthor;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
-import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.BookServiceInterface;
-import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.UserServiceInterface;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,7 +35,7 @@ public class BookService implements BookServiceInterface {
         List<BookResponse> list = repoBook.findAll().stream().map(elem -> mapper.toBookResponse(elem)).toList();
         if(list.isEmpty()){
             logger.warn("there are not books show");
-            throw new NotBooksAvailableException("Book not available Exception");
+            throw new NotBooksAvailableException("Book not available");
         }
         logger.info("books Retrieved {} :",list.size());
         return list;
@@ -230,6 +228,50 @@ public class BookService implements BookServiceInterface {
         }).orElseThrow(() -> new NotFoundException("Book with title: "+title+" not found"));
         logger.info("Book with title {} patching successfully",title);
         return mapper.toBookResponse(bookUpdate);
+    }
+
+    public List<BookResponse> getBooksAvailable(){
+        List<Book> list = repoBook.findBookIsAvailable();
+
+        if(list.isEmpty()){
+            throw new NotBooksAvailableException("there are not book available");
+        }
+
+        return list.stream().map(book -> mapper.toBookResponse(book)).toList();
+    }
+
+    public List<BookResponse> getBooksNotAvailable(){
+        List<Book> list = repoBook.findBookIsNotAvailable();
+
+        if(list.isEmpty()){
+            throw new NotBooksAvailableException("there are not book not available");
+        }
+
+        return list.stream().map(book -> mapper.toBookResponse(book)).toList();
+    }
+
+    public List<BookResponse> getBookWithCopiesGreaterThan(Integer cant){
+        if(cant < 0){
+            throw new IllegalArgumentException("the amount must be positive");
+        }
+
+        List<Book> list = repoBook.findBooksWithCopiesGreaterThan(cant);
+
+        if(list.isEmpty()){
+            throw new NotBooksAvailableException("there are book with quantity "+cant+" available");
+        }
+
+        return list.stream().map(book -> mapper.toBookResponse(book)).toList();
+    }
+
+    public List<BookResponse> getBookByGender(String gender){
+        List<Book> list = repoBook.findBookByGender(gender);
+
+        if(list.isEmpty()){
+            throw new NotBooksAvailableException("Gender not register");
+        }
+
+        return list.stream().map(book -> mapper.toBookResponse(book)).toList();
     }
 
 }

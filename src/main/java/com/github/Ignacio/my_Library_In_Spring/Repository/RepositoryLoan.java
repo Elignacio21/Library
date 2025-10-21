@@ -7,7 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
-public interface RepositoryLoan extends JpaRepository<Loan,Long> {
+public interface    RepositoryLoan extends JpaRepository<Loan,Long> {
 
     @Query("SELECT l FROM Loan l WHERE l.user.id = :userId")
     List<Loan> findLoansByUserId(@Param("userId") Long userId);
