@@ -141,7 +141,7 @@ public class LoanService implements LoanServiceInterface {
             return new NotFoundException("Loan with id: " + id + " not found");
         });
 
-        if (loan.getReturned()) {
+        if (loan.isReturned()) {
             logger.warn("Loan with ID {} already returned", id);
             throw new LoanValidationException("book already returned");
         }

@@ -2,10 +2,16 @@ package com.github.Ignacio.my_Library_In_Spring.DTOs;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
+@Getter
+@Setter
+@Builder
 public class ApiError {
     @Positive
     private int code;
@@ -38,53 +44,5 @@ public class ApiError {
         this.message = message;
         this.path = path;
         this.time = time;
-    }
-
-    public int getCode() {
-        return code;
-    }
-
-    public void setCode(int code) {
-        this.code = code;
-    }
-
-    public String getType() {
-        return type;
-    }
-
-    public void setType(String type) {
-        this.type = type;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    public String getPath() {
-        return path;
-    }
-
-    public void setPath(String path) {
-        this.path = path;
-    }
-
-    public LocalDateTime getTime() {
-        return time;
-    }
-
-    public void setTime(LocalDateTime time) {
-        this.time = time;
-    }
-
-    public List<ValidationDetail> getDetails() {
-        return details;
-    }
-
-    public void setDetails(List<ValidationDetail> details) {
-        this.details = details;
     }
 }

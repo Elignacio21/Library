@@ -76,7 +76,7 @@ public class UserService implements UserServiceInterface {
             assignedRoles = Arrays.asList("ROLE_ADMIN", "ROLE_USER");
             logger.debug("Assigned roles {} to user '{}'", assignedRoles, input.getUsername());
         } else {
-            assignedRoles = Arrays.asList("ROLE_USER");
+            assignedRoles = List.of("ROLE_USER");
         }
 
         user.setRoles(assignedRoles);

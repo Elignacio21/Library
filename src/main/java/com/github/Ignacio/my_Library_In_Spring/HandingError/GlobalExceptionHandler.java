@@ -22,13 +22,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<?> notFoundException(NotFoundException ex, HttpServletRequest request ){
-
-        ApiError result = new ApiError(
-                HttpStatus.NOT_FOUND.value()
-                ,"Not Found"
-                ,ex.getMessage()
-                , request.getRequestURI()
-                , LocalDateTime.now());
+        ApiError result = ApiError.builder()
+                .code(HttpStatus.NOT_FOUND.value())
+                .type("NOT FOUND")
+                .message(ex.getMessage())
+                .path(request.getRequestURI())
+                .time(LocalDateTime.now())
+                .build();
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(result);
     }
@@ -46,31 +46,29 @@ public class GlobalExceptionHandler {
             String uri = request.getDescription(true)
                     .replace("uri?","");
 
-            ApiError result = new ApiError(HttpStatus.BAD_REQUEST.value()
-                    ,"BAD REQUEST"
-                    ,ex.getMessage()
-                    ,uri
-                    ,LocalDateTime.now()
-                    ,details);
+            ApiError result = ApiError.builder()
+                    .code(HttpStatus.BAD_REQUEST.value())
+                    .type("BAD_REQUEST")
+                    .message(ex.getMessage())
+                    .path(uri)
+                    .time(LocalDateTime.now())
+                    .details(details)
+                    .build();
 
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);
     }
 
-    @ExceptionHandler(NotAuthorAvailableException.class)
-    public ResponseEntity<?> notAuthorAvailableException(NotAuthorAvailableException ex,WebRequest request){
+    @ExceptionHandler({NotAuthorAvailableException.class,NotBooksAvailableException.class})
+    public ResponseEntity<?> notAuthorAvailableException(RuntimeException ex,WebRequest request){
         String uri = request.getDescription(false).replace("uri=","");
-
-        ApiError result = new ApiError(HttpStatus.NO_CONTENT.value(), "Not Content",ex.getMessage(),uri,LocalDateTime.now());
-
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).body(result);
-    }
-
-    @ExceptionHandler(NotBooksAvailableException.class)
-    public ResponseEntity<?> notBooksAvailableException(NotBooksAvailableException ex,WebRequest request){
-        String uri = request.getDescription(false).replace("uri=","");
-
-        ApiError result = new ApiError(HttpStatus.NO_CONTENT.value(), "Not Content",ex.getMessage(),uri,LocalDateTime.now());
-
+        ApiError result = ApiError.builder()
+                .code(HttpStatus.NO_CONTENT.value())
+                .type("NOT CONTENT")
+                .message(ex.getMessage())
+                .message(ex.getMessage())
+                .path(uri)
+                .time(LocalDateTime.now())
+                .build();
         return ResponseEntity.status(HttpStatus.NO_CONTENT).body(result);
     }
 
@@ -78,10 +76,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<?> accessDeniedException(AccessDeniedException ex,WebRequest request){
         String uri = request.getDescription(false).replace("uri=","");
 
-        ApiError result = new ApiError(HttpStatus.FORBIDDEN.value()
-                ,"Forbidden"
-                ,"You do not have permission to access this resource."
-                , uri,LocalDateTime.now() );
+        ApiError result = ApiError.builder()
+                .code(HttpStatus.FORBIDDEN.value())
+                .type("FORBIDDEN")
+                .message(ex.getMessage())
+                .path(uri)
+                .time(LocalDateTime.now())
+                .build();
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(result);
     }
 
@@ -98,38 +99,41 @@ public class GlobalExceptionHandler {
                 ))
                 .toList();
 
-        ApiError apiError = new ApiError(
-                400,
-                "ValidationError",
-                "Validation failed",
-                uri,
-                LocalDateTime.now(),
-                details
-        );
+        ApiError result = ApiError.builder()
+                .code(HttpStatus.BAD_REQUEST.value())
+                .type("VALIDATION_ERROR")
+                .message(ex.getMessage())
+                .path(uri)
+                .time(LocalDateTime.now())
+                .details(details).build();
 
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiError);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);
     }
 
     @ExceptionHandler(UnauthorizedUserException.class)
     public ResponseEntity<?> unauthorizedUserException(UnauthorizedUserException ex , WebRequest request){
         String uri = request.getDescription(false).replace("uri=", "");
-        ApiError result = new ApiError(
-                HttpStatus.FORBIDDEN.value()
-                ,"UNAUTHORIZED"
-                ,ex.getMessage()
-                ,uri,LocalDateTime.now());
+
+        ApiError result = ApiError.builder()
+                .code(HttpStatus.FORBIDDEN.value())
+                .type("UNAUTHORIZED")
+                .message(ex.getMessage())
+                .path(uri).time(LocalDateTime.now())
+                .build();
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(result);
     }
 
     @ExceptionHandler(LoanValidationException.class)
     public ResponseEntity<?> loanValidationException(UnauthorizedUserException ex , WebRequest request) {
         String uri = request.getDescription(false).replace("uri=", "");
-        ApiError result = new ApiError(
-                HttpStatus.BAD_REQUEST.value()
-                , "BAD_REQUEST"
-                , ex.getMessage()
-                , uri, LocalDateTime.now()
-        );
+
+        ApiError result = ApiError.builder()
+                .code(HttpStatus.BAD_REQUEST.value())
+                .type("BAD_REQUEST")
+                .message(ex.getMessage())
+                .path(uri)
+                .time(LocalDateTime.now())
+                .build();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);
     }
 }

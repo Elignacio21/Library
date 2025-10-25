@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.List;
 
 @Component
 public class Mapper {
@@ -21,60 +20,68 @@ public class Mapper {
     private  RepositoryUser repositoryUser;
 
     public Book toEntityBook(BookRequest request,Author author){
-        return new Book(request.getTitle()
-                ,author
-                ,request.getEditorial()
-                ,request.getGender()
-                ,request.getYearOfPublication(),
-                100//modify
-        );
+        return Book.builder()
+                .title(request.getTitle())
+                .author(author)
+                .editorial(request.getEditorial())
+                .gender(request.getGender())
+                .yearOfPublication(request.getYearOfPublication())
+                .build();
     }
 
     public BookResponse toBookResponse(Book request){
-        return new BookResponse(
-                request.getId(),
-                request.getTitle(),
-                request.getAuthor().getName(),
-                request.getAuthor().getId(),
-                request.getGender(),
-                request.getAvailableCopies(),
-                request.getTotalCopies(),
-                request.getAvailable()
-        );
+        return BookResponse.builder()
+                .id(request.getId())
+                .title(request.getTitle())
+                .authorName(request.getAuthor().getName())
+                .authorId(request.getAuthor().getId())
+                .gender(request.getGender())
+                .availableCopies(request.getAvailableCopies())
+                .totalCopies(request.getTotalCopies())
+                .available(request.isAvailable())
+                .build();
     }
 
     public Author toEntityAuthor(AuthorRequest request){
-        return new Author(request.getName(),request.getNationality(), request.getBiography());
+        return Author.builder()
+                .name(request.getName())
+                .nationality(request.getNationality())
+                .biography(request.getBiography())
+                .build();
     }
 
     public AuthorResponse toAuthorResponse(Author request){
-        return  new AuthorResponse(request.getId(), request.getName(), request.getNationality(), request.getBiography());
+        return AuthorResponse.builder()
+                .id(request.getId())
+                .name(request.getName())
+                .nationality(request.getNationality())
+                .biography(request.getBiography())
+                .build();
     }
 
     public User toUserEntity(UserRequest request){
-        return new User(
-                request.getUsername(),
-                request.getPassword(),
-                null,
-                new ArrayList<>()
-        );
+        return  User.builder()
+                .name(request.getUsername())
+                .password(request.getPassword())
+                .roles(new ArrayList<>()).build();
     }
 
     public UserResponse toUserResponse(User user, String token){
-        return new UserResponse(
-                user.getName(),
-                token,
-                user.getRoles()
-        );
+        return UserResponse.builder()
+                .username(user.getName())
+                .token(token)
+                .roles(user.getRoles())
+                .build();
     }
 
     public UserPublicResponse toUserPublicResponse(User user){
-        return new UserPublicResponse(
-                user.getId()
-                , user.getName()
-                ,user.getRoles()
-                ,user.isPenalized()
-                ,user.getPenalityDate());
+        return UserPublicResponse.builder()
+                .id(user.getId())
+                .username(user.getName())
+                .roles(user.getRoles())
+                .isPenalized(user.isPenalized())
+                .penalityDate(user.getPenalityDate())
+                .build();
     }
 
     public LoanResponse toLoanResponse(Loan loan){
@@ -84,16 +91,17 @@ public class Mapper {
         User user = repositoryUser.findById(loan.getUser().getId())
                 .orElseThrow(() -> new NotFoundException("Book with id "+loan.getBook().getId()+" for mapping"));
 
-
         SimplyBook simplyBook = new SimplyBook(book.getId(), book.getTitle());
         SimplyUser simplyUser = new SimplyUser(user.getId(),user.getName());
-        return new LoanResponse(loan.getId()
-                , loan.getStock()
-                , simplyBook
-                ,simplyUser
-                ,loan.getLoanDate()
-                ,loan.getReturnDate()
-                ,loan.getReturned());
+
+        return LoanResponse.builder()
+                .stock(loan.getStock())
+                .book(simplyBook)
+                .user(simplyUser)
+                .loanDate(loan.getLoanDate())
+                .returnDate(loan.getReturnDate())
+                .returned(loan.isReturned())
+                .build();
     }
 
     public Loan toLoanEntity(LoanRequest loan){
@@ -104,7 +112,10 @@ public class Mapper {
                 .orElseThrow(() -> new NotFoundException("Book with id "+loan.getIdUser()+" for mapping"));
 
 
-        return new Loan(loan.getStock(),book,user);
+        return Loan.builder()
+                .stock(loan.getStock())
+                .book(book)
+                .user(user).build();
     }
 
 }

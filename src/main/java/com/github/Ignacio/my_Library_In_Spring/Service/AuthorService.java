@@ -177,8 +177,20 @@ public class AuthorService implements AuthorServiceInterface {
     }
 
     public List<AuthorResponse> getUsersByNationality(String nationality){
-        return repoAuthor.findAuthorByNationality(nationality)
+        logger.info("Fetching authors with nationality '{}'", nationality);
+
+        List<AuthorResponse> response = repoAuthor.findAuthorByNationality(nationality)
                 .stream()
-                .map(author -> mapper.toAuthorResponse(author)).toList();
+                .map(mapper::toAuthorResponse)
+                .toList();
+
+        if(response.isEmpty()){
+            logger.warn("No authors found with nationality '{}'", nationality);
+            throw new NotFoundException("Not found author with nationality: "+nationality);
+        } else {
+            logger.debug("Found {} authors with nationality '{}'", response.size(), nationality);
+        }
+
+        return response;
     }
 }

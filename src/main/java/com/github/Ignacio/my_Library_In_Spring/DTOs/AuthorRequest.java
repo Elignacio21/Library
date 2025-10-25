@@ -2,8 +2,14 @@ package com.github.Ignacio.my_Library_In_Spring.DTOs;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.Setter;
 
 
+@Getter
+@Setter
+@Builder
 public class AuthorRequest {
 
     @Positive(message = "id not valid")
@@ -21,30 +27,6 @@ public class AuthorRequest {
     public AuthorRequest(String name, String nationality, String biography) {
         this.name = name;
         this.nationality = nationality;
-        this.biography = biography;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getNationality() {
-        return nationality;
-    }
-
-    public void setNationality(String nationality) {
-        this.nationality = nationality;
-    }
-
-    public String getBiography() {
-        return biography;
-    }
-
-    public void setBiography(String biography) {
         this.biography = biography;
     }
 }
