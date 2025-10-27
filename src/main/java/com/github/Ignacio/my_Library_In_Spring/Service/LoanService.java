@@ -35,6 +35,16 @@ public class LoanService implements LoanServiceInterface {
     @Autowired
     private RepositoryBook repositoryBook;
 
+
+    /**
+     * Creates a new loan based on the provided LoanRequest.
+     *
+     * @param request the LoanRequest containing user ID, book ID, and stock
+     * @return LoanResponse representing the created loan
+     * @throws LoanValidationException if the loan request is invalid
+     * @throws UnauthorizedUserException if the user is penalized
+     * @throws NotBooksAvailableException if there are not enough available copies of the book
+     */
     @Override
     @Transactional
     public LoanResponse createLoan(LoanRequest request) {
@@ -57,6 +67,14 @@ public class LoanService implements LoanServiceInterface {
         return mapper.toLoanResponse(loan);
     }
 
+    /**
+     * Validates the loan request to ensure it meets all necessary criteria.
+     *
+     * @param request the LoanRequest to validate
+     * @throws LoanValidationException if the loan request is invalid
+     * @throws UnauthorizedUserException if the user is penalized
+     * @throws NotBooksAvailableException if there are not enough available copies of the book
+     */
     private void isValidLoan(LoanRequest request) {
         logger.debug("Validating loan request for user ID {} and book ID {}",
                 request.getIdUser(), request.getIdUser());
@@ -89,6 +107,13 @@ public class LoanService implements LoanServiceInterface {
                 request.getIdUser(), request.getBookId());
     }
 
+    /**
+     * Creates multiple loans based on the provided MultipleLoanRequest.
+     *
+     * @param request the MultipleLoanRequest containing user ID and list of book items
+     * @return List of LoanResponse representing the created loans
+     * @throws UnauthorizedUserException if the user is penalized
+     */
     @Override
     @Transactional
     public List<LoanResponse> createMultipleLoans(MultipleLoanRequest request) {
@@ -118,6 +143,14 @@ public class LoanService implements LoanServiceInterface {
         return result;
     }
 
+    /**
+     * Retrieves a loan by its ID.
+     *
+     * @param id the ID of the loan to retrieve
+     * @return LoanResponse representing the retrieved loan
+     * @throws NotFoundException if the loan with the specified ID is not found
+     */
+
     @Override
     public LoanResponse getLoanById(Long id) {
         logger.info("Fetching loan by ID {}", id);
@@ -131,6 +164,14 @@ public class LoanService implements LoanServiceInterface {
         return mapper.toLoanResponse(loan);
     }
 
+    /**
+     * Processes the return of a loan by its ID.
+     *
+     * @param id the ID of the loan to return
+     * @return LoanResponse representing the returned loan
+     * @throws NotFoundException if the loan with the specified ID is not found
+     * @throws LoanValidationException if the loan has already been returned
+     */
     @Override
     @Transactional
     public LoanResponse returnLoan(Long id) {
@@ -157,6 +198,13 @@ public class LoanService implements LoanServiceInterface {
         return mapper.toLoanResponse(loan);
     }
 
+    /**
+     * Checks if a user is penalized based on their user ID.
+     *
+     * @param userId the ID of the user to check
+     * @return true if the user is penalized, false otherwise
+     * @throws NotFoundException if the user with the specified ID is not found
+     */
     @Override
     public boolean isPenalizedUser(Long userId) {
         logger.debug("Checking if user ID {} is penalized", userId);
@@ -170,6 +218,13 @@ public class LoanService implements LoanServiceInterface {
         return user.isPenalized();
     }
 
+    /**
+     * Applies a penalty to a user if they fail to meet the specified expected return date.
+     *
+     * @param userId the ID of the user to penalize
+     * @param expectedReturnDate the date until which the user is penalized
+     * @throws NotFoundException if the user with the specified ID is not found
+     */
     @Override
     @Transactional
     public void applyPenalty(Long userId, LocalDateTime expectedReturnDate) {
@@ -187,6 +242,12 @@ public class LoanService implements LoanServiceInterface {
         logger.info("Penalty applied successfully to user ID {}", userId);
     }
 
+    /**
+     * Retrieves all loans associated with a specific user ID.
+     *
+     * @param userId the ID of the user whose loans are to be retrieved
+     * @return List of LoanResponse representing the user's loans
+     */
     @Override
     public List<LoanResponse> getLoansByUserId(Long userId) {
         logger.info("Fetching all loans for user ID {}", userId);

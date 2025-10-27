@@ -20,6 +20,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * Service class for managing user-related operations.
+ */
 @Service
 public class UserService implements UserServiceInterface {
     private static final Logger logger = LoggerFactory.getLogger(UserService.class);
@@ -30,6 +33,14 @@ public class UserService implements UserServiceInterface {
     @Autowired
     private Mapper mapper;
 
+
+    /**
+     * Retrieves a user by their ID.
+     *
+     * @param id The ID of the user to retrieve.
+     * @return A UserPublicResponse object representing the user.
+     * @throws NotFoundException if the user with the specified ID is not found.
+     */
     @Override
     public UserPublicResponse getUserById(Long id) {
         logger.info("Fetching user with ID {}", id);
@@ -44,6 +55,12 @@ public class UserService implements UserServiceInterface {
         return mapper.toUserPublicResponse(user);
     }
 
+    /**
+     * Retrieves all users from the database.
+     *
+     * @return A list of UserPublicResponse objects representing all users.
+     * @throws NotFoundException if no users are found in the database.
+     */
     @Override
     public List<UserPublicResponse> getAllUsers() {
         logger.info("Fetching all users");
@@ -59,6 +76,12 @@ public class UserService implements UserServiceInterface {
         return list.stream().map(mapper::toUserPublicResponse).toList();
     }
 
+    /**
+     * Creates a new user based on the provided UserRequest input.
+     *
+     * @param input The UserRequest object containing user details.
+     * @return A UserPublicResponse object representing the created user.
+     */
     @Override
     public UserPublicResponse post(UserRequest input) {
         logger.info("Creating new user with username '{}'", input.getUsername());
@@ -89,10 +112,22 @@ public class UserService implements UserServiceInterface {
         return mapper.toUserPublicResponse(user);
     }
 
+    /**
+     * Configures and returns a PasswordEncoder bean.
+     *
+     * @return A PasswordEncoder instance.
+     */
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * Deletes a user by their ID.
+     *
+     * @param id The ID of the user to delete.
+     * @return true if the user was successfully deleted.
+     * @throws NotFoundException if the user with the specified ID is not found.
+     */
     @Override
     public boolean deleteUserById(Long id) {
         logger.info("Attempting to delete user with ID {}", id);
@@ -107,6 +142,14 @@ public class UserService implements UserServiceInterface {
         });
     }
 
+    /**
+     * Complete updates a user by their ID with the provided UserRequest data.
+     *
+     * @param id     The ID of the user to update.
+     * @param update The UserRequest object containing updated user details.
+     * @return A UserPublicResponse object representing the updated user.
+     * @throws NotFoundException if the user with the specified ID is not found.
+     */
     @Override
     public UserPublicResponse putUserById(Long id, UserRequest update) {
         logger.info("Updating user with ID {}", id);
@@ -123,6 +166,15 @@ public class UserService implements UserServiceInterface {
         logger.info("User with ID {} updated successfully", id);
         return mapper.toUserPublicResponse(user);
     }
+
+    /**
+     * Applies a single patch update to a User entity.
+     *
+     * @param user  The User entity to be patched.
+     * @param key   The field name to be updated.
+     * @param value The new value for the specified field.
+     * @throws IllegalArgumentException if the field is invalid or the value is not acceptable.
+     */
 
     private void applyUserPatch(@Valid User user, String key, Object value) {
         switch (key) {
@@ -150,6 +202,14 @@ public class UserService implements UserServiceInterface {
         }
     }
 
+    /**
+     * Partially updates a user by their ID with the provided patch data.
+     *
+     * @param id     The ID of the user to patch.
+     * @param update A map containing the fields to be updated and their new values.
+     * @return A UserPublicResponse object representing the patched user.
+     * @throws NotFoundException if the user with the specified ID is not found.
+     */
     @Override
     public UserPublicResponse patchUserById(Long id, Map<String, Object> update) {
         logger.info("Patching user with ID {}", id);
@@ -166,6 +226,12 @@ public class UserService implements UserServiceInterface {
         return mapper.toUserPublicResponse(userUpdate);
     }
 
+    /**
+     * Retrieves all penalized users from the database.
+     *
+     * @return A list of UserPublicResponse objects representing penalized users.
+     * @throws NotFoundException if no penalized users are found.
+     */
     public List<UserPublicResponse> getUsersPenalized() {
         logger.info("Fetching all penalized users");
 
@@ -180,6 +246,12 @@ public class UserService implements UserServiceInterface {
         return list.stream().map(mapper::toUserPublicResponse).toList();
     }
 
+    /**
+     * Retrieves all non-penalized users from the database.
+     *
+     * @return A list of UserPublicResponse objects representing non-penalized users.
+     * @throws NotFoundException if no non-penalized users are found.
+     */
     public List<UserPublicResponse> getUsersIsNotPenalized() {
         logger.info("Fetching all non-penalized users");
 

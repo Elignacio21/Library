@@ -16,6 +16,10 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Service class for managing authors in the library system.
+ * Implements the AuthorServiceInterface to provide CRUD operations for authors.
+ */
 @Service
 public class AuthorService implements AuthorServiceInterface {
 
@@ -27,6 +31,12 @@ public class AuthorService implements AuthorServiceInterface {
     @Autowired
     private Mapper mapper;
 
+    /**
+     * Retrieves all authors from the repository.
+     *
+     * @return a list of AuthorResponse objects representing all authors
+     * @throws NotAuthorAvailableException if no authors are available
+     */
     @Override
     public List<AuthorResponse> getAllAuthors(){
         logger.info("entering to method getAllAuthors");
@@ -42,6 +52,14 @@ public class AuthorService implements AuthorServiceInterface {
         return list;
     }
 
+
+    /**
+     * Retrieves an author by their ID.
+     *
+     * @param id the ID of the author to retrieve
+     * @return an AuthorResponse object representing the author
+     * @throws NotFoundException if the author with the specified ID is not found
+     */
     @Override
     public AuthorResponse getAuthorById(Long id) {
         logger.info("entering to method getAuthorById with id: {}",id);
@@ -55,6 +73,13 @@ public class AuthorService implements AuthorServiceInterface {
         return mapper.toAuthorResponse(target);
     }
 
+    /**
+     * Retrieves an author by their name.
+     *
+     * @param name the name of the author to retrieve
+     * @return an AuthorResponse object representing the author
+     * @throws NotFoundException if the author with the specified name is not found
+     */
     @Override
     public AuthorResponse getAuthorByName(String name) {
         logger.info("entering to method getAuthorByName with name: {}",name);
@@ -67,6 +92,12 @@ public class AuthorService implements AuthorServiceInterface {
         return mapper.toAuthorResponse(target);
     }
 
+    /**
+     * Creates a new author in the repository.
+     *
+     * @param request the AuthorRequest object containing author details
+     * @return an AuthorResponse object representing the created author
+     */
     @Override
     public AuthorResponse post(AuthorRequest request) {
         logger.info("entering to method post");
@@ -77,6 +108,14 @@ public class AuthorService implements AuthorServiceInterface {
 
     }
 
+    /**
+     * Updates an existing author by their ID.
+     *
+     * @param id the ID of the author to update
+     * @param request the AuthorRequest object containing updated author details
+     * @return an AuthorResponse object representing the updated author
+     * @throws NotFoundException if the author with the specified ID is not found
+     */
     @Override
     public AuthorResponse putAuthorById(Long id,AuthorRequest request) {
         logger.info("entering to method putAuthorById with id: {}",id);
@@ -95,6 +134,14 @@ public class AuthorService implements AuthorServiceInterface {
         return mapper.toAuthorResponse(target);
     }
 
+    /**
+     * Updates an existing author by their name.
+     *
+     * @param name the name of the author to update
+     * @param request the AuthorRequest object containing updated author details
+     * @return an AuthorResponse object representing the updated author
+     * @throws NotFoundException if the author with the specified name is not found
+     */
     @Override
     public AuthorResponse putAuthorByName(String name,AuthorRequest request) {
         logger.info("entering to method putAuthorByName with name {}",name);
@@ -113,6 +160,14 @@ public class AuthorService implements AuthorServiceInterface {
         return mapper.toAuthorResponse(target);
     }
 
+    /**
+     * Applies a patch to an Author entity based on the provided key-value pair.
+     *
+     * @param author the Author entity to be patched
+     * @param key the field name to be updated
+     * @param value the new value for the specified field
+     * @throws IllegalArgumentException if the specified field is not found
+     */
     private void applyPatch(Author author,String key,Object value){
         switch (key){
             case "name" : if(value instanceof String){
@@ -131,6 +186,14 @@ public class AuthorService implements AuthorServiceInterface {
         }
     }
 
+    /**
+     * Patches an existing author by their ID with the provided updates.
+     *
+     * @param id the ID of the author to patch
+     * @param updates a map containing the fields to be updated and their new values
+     * @return an AuthorResponse object representing the patched author
+     * @throws NotFoundException if the author with the specified ID is not found
+     */
     @Override
     public AuthorResponse patchAuthorById(Long id, Map<String,Object> updates) {
         logger.info("entering method patchAuthorById with id {}",id);
@@ -147,6 +210,14 @@ public class AuthorService implements AuthorServiceInterface {
         return mapper.toAuthorResponse(target);
     }
 
+    /**
+     * Patches an existing author by their name with the provided updates.
+     *
+     * @param name the name of the author to patch
+     * @param updates a map containing the fields to be updated and their new values
+     * @return an AuthorResponse object representing the patched author
+     * @throws NotFoundException if the author with the specified name is not found
+     */
     @Override
     public AuthorResponse patchAuthorByName(String name,Map<String,Object> updates) {
         logger.info("entering to method patchAuthorByName with name {}",name);
@@ -163,6 +234,13 @@ public class AuthorService implements AuthorServiceInterface {
         return mapper.toAuthorResponse(target);
     }
 
+    /**
+     * Deletes an author by their ID.
+     *
+     * @param id the ID of the author to delete
+     * @return true if the author was successfully deleted
+     * @throws NotFoundException if the author with the specified ID is not found
+     */
     @Override
     public boolean deleteAuthorById(Long id) {
         logger.info("entering method deleteAuthorById with id {}",id);
@@ -176,6 +254,11 @@ public class AuthorService implements AuthorServiceInterface {
         });
     }
 
+    /**
+     * Retrieves a list of authors by their nationality
+     * @param nationality the nationality to filter authors by
+     * @return a list of AuthorResponse objects representing authors with the specified
+     */
     public List<AuthorResponse> getUsersByNationality(String nationality){
         logger.info("Fetching authors with nationality '{}'", nationality);
 
