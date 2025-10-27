@@ -9,6 +9,9 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * class that represent a model for exception object
+ */
 @Getter
 @Setter
 @Builder
@@ -29,20 +32,4 @@ public class ApiError {
 
     private List<ValidationDetail> details;
 
-    public ApiError(int code, String type, String message, String path, LocalDateTime time, List<ValidationDetail> details) {
-        this.code = code;
-        this.type = type;
-        this.message = message;
-        this.path = path;
-        this.time = time;
-        this.details = details;
-    }
-
-    public ApiError(int code, String type, String message, String path, LocalDateTime time) {
-        this.code = code;
-        this.type = type;
-        this.message = message;
-        this.path = path;
-        this.time = time;
-    }
 }

@@ -17,9 +17,19 @@ import org.springframework.web.context.request.WebRequest;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Global exception handler for handling various exceptions across the application.
+ */
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
+    /**
+     * Handles NotFoundException and returns a structured API error response.
+     *
+     * @param ex      the NotFoundException instance
+     * @param request the HttpServletRequest instance
+     * @return ResponseEntity containing the ApiError
+     */
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<?> notFoundException(NotFoundException ex, HttpServletRequest request ){
         ApiError result = ApiError.builder()
@@ -33,6 +43,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(result);
     }
 
+    /**
+     * Handles MethodArgumentNotValidException and returns a structured API error response.
+     *
+     * @param ex      the MethodArgumentNotValidException instance
+     * @param request the WebRequest instance
+     * @return ResponseEntity containing the ApiError
+     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<?> methodArgumentNotValidException(MethodArgumentNotValidException ex
             , WebRequest request){
@@ -58,8 +75,16 @@ public class GlobalExceptionHandler {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);
     }
 
+    /**
+     * Handles NotAuthorAvailableException and NotBooksAvailableException,
+     * returning a structured API error response.
+     *
+     * @param ex      the RuntimeException instance
+     * @param request the WebRequest instance
+     * @return ResponseEntity containing the ApiError
+     */
     @ExceptionHandler({NotAuthorAvailableException.class, NotBooksAvailableException.class})
-    public ResponseEntity<?> notAuthorAvailableException(RuntimeException ex,WebRequest request){
+    public ResponseEntity<?> notAuthorAndBookAvailableException(RuntimeException ex,WebRequest request){
         String uri = request.getDescription(false).replace("uri=","");
         ApiError result = ApiError.builder()
                 .code(HttpStatus.NO_CONTENT.value())
@@ -72,6 +97,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NO_CONTENT).body(result);
     }
 
+    /**
+     * Handles AccessDeniedException and returns a structured API error response.
+     *
+     * @param ex      the AccessDeniedException instance
+     * @param request the WebRequest instance
+     * @return ResponseEntity containing the ApiError
+     */
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<?> accessDeniedException(AccessDeniedException ex,WebRequest request){
         String uri = request.getDescription(false).replace("uri=","");
@@ -86,6 +118,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(result);
     }
 
+    /**
+     * Handles ConstraintViolationException and returns a structured API error response.
+     *
+     * @param ex      the ConstraintViolationException instance
+     * @param request the WebRequest instance
+     * @return ResponseEntity containing the ApiError
+     */
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<?> constraintViolationException(ConstraintViolationException ex,WebRequest request){
         String uri = request.getDescription(false).replace("uri=", "");
@@ -110,6 +149,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);
     }
 
+    /**
+     * Handles UnauthorizedUserException and returns a structured API error response.
+     *
+     * @param ex      the UnauthorizedUserException instance
+     * @param request the WebRequest instance
+     * @return ResponseEntity containing the ApiError
+     */
     @ExceptionHandler(UnauthorizedUserException.class)
     public ResponseEntity<?> unauthorizedUserException(UnauthorizedUserException ex , WebRequest request){
         String uri = request.getDescription(false).replace("uri=", "");
@@ -123,6 +169,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(result);
     }
 
+    /**
+     * Handles LoanValidationException and returns a structured API error response.
+     *
+     * @param ex      the LoanValidationException instance
+     * @param request the WebRequest instance
+     * @return ResponseEntity containing the ApiError
+     */
     @ExceptionHandler(LoanValidationException.class)
     public ResponseEntity<?> loanValidationException(UnauthorizedUserException ex , WebRequest request) {
         String uri = request.getDescription(false).replace("uri=", "");
