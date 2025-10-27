@@ -8,6 +8,9 @@ import lombok.*;
 
 import java.util.List;
 
+/**
+ * Entity that represent a book
+ */
 @Entity
 @Getter
 @Setter

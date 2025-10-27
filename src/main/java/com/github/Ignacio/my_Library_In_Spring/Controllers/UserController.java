@@ -16,6 +16,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Controller responsible for handling user-related requests.
+ */
 @RestController
 @RequestMapping("/users")
 public class UserController {
@@ -26,6 +29,11 @@ public class UserController {
     @Autowired
     private LoanService loanService;
 
+    /**
+     * Retrieves all users.
+     *
+     * @return ResponseEntity containing the list of users or no content status
+     */
     @GetMapping
     public ResponseEntity<?> getAllUsers(){
         logger.info("Requesting all users");
@@ -40,6 +48,12 @@ public class UserController {
         return ResponseEntity.ok(list);
     }
 
+    /**
+     * Retrieves a user by their ID.
+     *
+     * @param id the ID of the user
+     * @return ResponseEntity containing the user details
+     */
     @GetMapping("/{id}")
     public ResponseEntity<?> getUser(@PathVariable Long id) {
         logger.info("Searching for user with ID: {}", id);
@@ -48,6 +62,11 @@ public class UserController {
         return ResponseEntity.ok(user);
     }
 
+    /**
+     * Retrieves all penalized users.
+     *
+     * @return ResponseEntity containing the list of penalized users
+     */
     @GetMapping("/isPenalized")
     public ResponseEntity<List<UserPublicResponse>> getUserPenalized() {
         logger.info("Looking for penalized users");
@@ -56,6 +75,11 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Retrieves all non-penalized users.
+     *
+     * @return ResponseEntity containing the list of non-penalized users
+     */
     @GetMapping("/isNotPenalized")
     public ResponseEntity<List<UserPublicResponse>> getUserNotPenalized() {
         logger.info("Looking for non-penalized users");
@@ -64,6 +88,12 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Creates a new user.
+     *
+     * @param request the user request data
+     * @return ResponseEntity containing the created user details
+     */
     @PostMapping
     public ResponseEntity<?> postUser(@RequestBody @Valid UserRequest request) {
         logger.info("Creating new user: {}", request.getUsername());
@@ -72,6 +102,13 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.CREATED).body(user);
     }
 
+    /**
+     * Partially updates a user by their ID.
+     *
+     * @param id      the ID of the user to be updated
+     * @param request a map containing the fields to be updated
+     * @return ResponseEntity containing the updated user details
+     */
     @PatchMapping("/{id}")
     public ResponseEntity<?> patchUser(@PathVariable Long id, @RequestBody Map<String, Object> request) {
         logger.info("Partially updating user ID: {} with fields: {}", id, request.keySet());
@@ -80,6 +117,13 @@ public class UserController {
         return ResponseEntity.ok(user);
     }
 
+    /**
+     * Fully updates a user by their ID.
+     *
+     * @param id      the ID of the user to be updated
+     * @param request the user request data
+     * @return ResponseEntity containing the updated user details
+     */
     @PutMapping("/{id}")
     public ResponseEntity<?> putUser(@PathVariable Long id, @RequestBody @Valid UserRequest request) {
         logger.info("Fully updating user ID: {}", id);
@@ -88,6 +132,12 @@ public class UserController {
         return ResponseEntity.ok(user);
     }
 
+    /**
+     * Deletes a user by their ID.
+     *
+     * @param id the ID of the user to be deleted
+     * @return ResponseEntity indicating the result of the deletion
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteById(@PathVariable Long id) {
         logger.info("Deleting user with ID: {}", id);
@@ -102,6 +152,12 @@ public class UserController {
         return ResponseEntity.ok(result);
     }
 
+    /**
+     * Applies a penalty to a user for 30 days.
+     *
+     * @param id the ID of the user to be penalized
+     * @return ResponseEntity indicating the result of the penalty application
+     */
     @PatchMapping("/penalize/{id}")
     public ResponseEntity<?> apply(@PathVariable Long id) {
         logger.info("Applying penalty to user ID: {}", id);

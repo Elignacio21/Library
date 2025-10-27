@@ -21,6 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * Controller responsible for handling authentication requests.
+ */
 @RestController
 public class AuthController {
 
@@ -32,6 +35,12 @@ public class AuthController {
     @Autowired
     private JwtUtils utils;
 
+    /**
+     * Handles user sign-in requests.
+     *
+     * @param request the user authentication request containing username and password
+     * @return ResponseEntity containing the authentication response or error message
+     */
     @PostMapping("/signing")
     public ResponseEntity<?> singIn(@RequestBody UserRequest request){
         logger.info("Authentication attempt for user: {}", request.getUsername());
@@ -56,7 +65,10 @@ public class AuthController {
         List<String> roles = details.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority).toList();
         logger.debug("Generated JWT token for user '{}', with roles: {}", details.getUsername(), roles);
-        UserResponse response = new UserResponse(details.getUsername(), token,roles);
+        UserResponse response = UserResponse.builder().username(details.getUsername())
+                .token(token)
+                .roles(roles)
+                .build();
         logger.info("Authentication response prepared successfully for user '{}'", details.getUsername());
 
         return ResponseEntity.ok(response);

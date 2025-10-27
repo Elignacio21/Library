@@ -7,6 +7,9 @@ import lombok.*;
 
 import java.util.List;
 
+/**
+ * Entity that represent an author
+ */
 @Entity
 @Setter
 @Getter

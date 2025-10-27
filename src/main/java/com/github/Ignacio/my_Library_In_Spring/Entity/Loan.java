@@ -6,6 +6,9 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
+/**
+ * Entity that represent a loan of book
+ */
 @Entity
 @Getter
 @Setter

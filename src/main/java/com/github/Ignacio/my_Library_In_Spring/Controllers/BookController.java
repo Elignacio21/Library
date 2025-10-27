@@ -14,6 +14,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Controller responsible for handling book-related requests.
+ */
 @RestController
 @RequestMapping("/books")
 public class BookController {
@@ -23,6 +26,11 @@ public class BookController {
     @Autowired
     private BookService service;
 
+    /**
+     * Retrieves all books.
+     *
+     * @return ResponseEntity containing the list of books or no content status
+     */
     @GetMapping
     public ResponseEntity<?> getAllBooks(){
         logger.info("Requesting all books");
@@ -35,6 +43,12 @@ public class BookController {
         return ResponseEntity.ok(list);
     }
 
+    /**
+     * Retrieves a book by its ID.
+     *
+     * @param id the ID of the book
+     * @return ResponseEntity containing the book details
+     */
     @GetMapping("/{id}")
     public ResponseEntity<?> getBookById(@PathVariable int id){
         logger.info("Searching for book with ID: {}", id);
@@ -43,6 +57,11 @@ public class BookController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Retrieves books that are available.
+     *
+     * @return ResponseEntity containing the list of available books
+     */
     @GetMapping("/isAvailable")
     public ResponseEntity<List<BookResponse>> getBooksAvailable(){
         logger.info("Looking book if is available");
@@ -51,6 +70,11 @@ public class BookController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Retrieves books that are not available.
+     *
+     * @return ResponseEntity containing the list of not available books
+     */
     @GetMapping("/isNotAvailable")
     public ResponseEntity<List<BookResponse>> getBooksNotAvailable(){
         logger.info("Looking book if is not available ");
@@ -59,6 +83,12 @@ public class BookController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Retrieves books by their gender.
+     * @param gender the gender of the books
+     * @return ResponseEntity containing the list of books with the specified gender
+     */
+    @GetMapping("/gender/{gender}")
     public ResponseEntity<List<BookResponse>> getBooksByGender(String gender){
         logger.info("Searching book by gender: {}",gender);
         List<BookResponse> response = service.getBookByGender(gender);
@@ -66,6 +96,12 @@ public class BookController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Creates a new book.
+     *
+     * @param input the book request data
+     * @return ResponseEntity containing the created book details
+     */
     @PostMapping
     public ResponseEntity<?> postBook(@RequestBody @Valid BookRequest input){
         logger.info("Creating new book: {}", input.getTitle());
@@ -74,6 +110,14 @@ public class BookController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+
+    /**
+     * Partially updates a book by its ID.
+     *
+     * @param id the ID of the book to be updated
+     * @param update a map containing the fields to be updated
+     * @return ResponseEntity containing the updated book details
+     */
     @PatchMapping("/{id}")
     public ResponseEntity<?> patchBook(@PathVariable int id, Map<String,Object> update){
         logger.info("Partially updating book ID: {} with fields: {}", id, update.keySet());
@@ -82,6 +126,13 @@ public class BookController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Partially updates a book by its name.
+     *
+     * @param name the name of the book to be updated
+     * @param update a map containing the fields to be updated
+     * @return ResponseEntity containing the updated book details
+     */
     @PatchMapping("/name/{name}")
     public ResponseEntity<?> patchBookName(@PathVariable String name, Map<String,Object> update){
         logger.info("Partially updating book by name: {} with fields: {}", name, update.keySet());
@@ -90,6 +141,13 @@ public class BookController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Fully updates a book by its ID.
+     *
+     * @param id the ID of the book to be updated
+     * @param request the book request data
+     * @return ResponseEntity containing the updated book details
+     */
     @PutMapping("/{id}")
     public ResponseEntity<?> putBookId(@PathVariable int id,@RequestBody @Valid BookRequest request){
         logger.info("Fully updating book ID: {}", id);
@@ -98,6 +156,13 @@ public class BookController {
         return ResponseEntity.ok(update);
     }
 
+    /**
+     * Fully updates a book by its name.
+     *
+     * @param name the name of the book to be updated
+     * @param request the book request data
+     * @return ResponseEntity containing the updated book details
+     */
     @PutMapping("/name/{name}")
     public ResponseEntity<?> putBookName(@PathVariable String name, BookRequest request){
         logger.info("Fully updating book by name: {}", name);
@@ -106,6 +171,12 @@ public class BookController {
         return ResponseEntity.ok(update);
     }
 
+    /**
+     * Deletes a book by its ID.
+     *
+     * @param id the ID of the book to be deleted
+     * @return ResponseEntity indicating the result of the deletion
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteBook(@PathVariable int id){
         boolean result = service.deleteBookById((long)id);

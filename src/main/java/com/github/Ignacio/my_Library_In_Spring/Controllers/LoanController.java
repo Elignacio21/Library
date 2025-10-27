@@ -14,6 +14,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+
+/**
+ * Controller responsible for handling loan-related requests.
+ */
 @RestController
 @RequestMapping("/loans")
 public class LoanController {
@@ -22,6 +26,13 @@ public class LoanController {
     @Autowired
     private LoanService service;
 
+    /**
+     * Creates a new loan.
+     *
+     * @param request the loan request containing user ID and book ID
+     * @return ResponseEntity containing the created loan details
+     * @throws IllegalAccessException if the loan cannot be created
+     */
     @PostMapping
     public ResponseEntity<?> post(@RequestBody @Valid LoanRequest request) throws IllegalAccessException {
         logger.info("Creating new loan for user ID: {} and book ID: {}",
@@ -32,6 +43,12 @@ public class LoanController {
         return ResponseEntity.ok(result);
     }
 
+    /**
+     * Creates multiple loans for a user.
+     *
+     * @param request the multiple loan request containing user ID and list of book IDs
+     * @return ResponseEntity containing the list of created loan details
+     */
     @PostMapping("/multipleLoan")
     public ResponseEntity<List<LoanResponse>> multipleLoan(@RequestBody @Valid
                                                                MultipleLoanRequest request) {
@@ -47,6 +64,12 @@ public class LoanController {
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
+    /**
+     * Marks a loan as returned.
+     *
+     * @param id the ID of the loan to be returned
+     * @return ResponseEntity containing the updated loan details
+     */
     @PatchMapping("/{id}")
     public ResponseEntity<LoanResponse> returnLoan(@PathVariable Long id) {
         logger.info("Returning loan with ID: {}", id);
@@ -60,6 +83,12 @@ public class LoanController {
         return ResponseEntity.ok(result);
     }
 
+    /**
+     * Retrieves loan details by ID.
+     *
+     * @param id the ID of the loan
+     * @return ResponseEntity containing the loan details
+     */
     @GetMapping("/{id}")
     public ResponseEntity<?> get(@PathVariable Long id) {
         logger.info("Fetching loan details for ID: {}", id);
@@ -71,6 +100,12 @@ public class LoanController {
         return ResponseEntity.ok(result);
     }
 
+    /**
+     * Retrieves all loans for a specific user by user ID.
+     *
+     * @param id the ID of the user
+     * @return ResponseEntity containing the list of loans for the user
+     */
     @GetMapping("/getLoansByUserId/{id}")
     public ResponseEntity<List<LoanResponse>> getLoansByUserId(@PathVariable Long id) {
         logger.info("Fetching all loans for user ID: {}", id);

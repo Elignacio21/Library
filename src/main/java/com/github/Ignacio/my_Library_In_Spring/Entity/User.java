@@ -9,6 +9,9 @@ import lombok.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Entity that represent a user
+ */
 @Entity
 @Getter
 @Setter
