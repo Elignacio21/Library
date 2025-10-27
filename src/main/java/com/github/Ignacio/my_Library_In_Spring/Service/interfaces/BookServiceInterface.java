@@ -1,7 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Service.interfaces;
 
-import com.github.Ignacio.my_Library_In_Spring.DTOs.BookRequest;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.BookResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
 
 import java.util.Map;
 

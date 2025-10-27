@@ -1,4 +1,4 @@
-package com.github.Ignacio.my_Library_In_Spring.DTOs;
+package com.github.Ignacio.my_Library_In_Spring.Security;
 
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
 import org.springframework.security.core.GrantedAuthority;
@@ -10,9 +10,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class CustomerUserDetails implements UserDetails {
-    private String username;
-    private String password;
-    private List<String> roles;
+    private final String username;
+    private final String password;
+    private final List<String> roles;
 
     public CustomerUserDetails(User user){
         this.username = user.getEmail();

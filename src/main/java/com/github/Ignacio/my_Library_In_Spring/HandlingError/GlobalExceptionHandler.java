@@ -1,11 +1,11 @@
-package com.github.Ignacio.my_Library_In_Spring.HandingError;
+package com.github.Ignacio.my_Library_In_Spring.HandlingError;
 
-import com.github.Ignacio.my_Library_In_Spring.DTOs.ApiError;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.*;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.model.ApiError;
 
-import com.github.Ignacio.my_Library_In_Spring.DTOs.ValidationDetail;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.model.ValidationDetail;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
-import org.springframework.boot.autoconfigure.graphql.GraphQlProperties;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -58,7 +58,7 @@ public class GlobalExceptionHandler {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);
     }
 
-    @ExceptionHandler({NotAuthorAvailableException.class,NotBooksAvailableException.class})
+    @ExceptionHandler({NotAuthorAvailableException.class, NotBooksAvailableException.class})
     public ResponseEntity<?> notAuthorAvailableException(RuntimeException ex,WebRequest request){
         String uri = request.getDescription(false).replace("uri=","");
         ApiError result = ApiError.builder()

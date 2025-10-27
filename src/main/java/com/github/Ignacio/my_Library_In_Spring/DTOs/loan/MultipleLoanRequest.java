@@ -1,4 +1,4 @@
-package com.github.Ignacio.my_Library_In_Spring.DTOs;
+package com.github.Ignacio.my_Library_In_Spring.DTOs.loan;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;

@@ -1,7 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Controllers;
 
-import com.github.Ignacio.my_Library_In_Spring.DTOs.UserRequest;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.UserResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserResponse;
 import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.JwtUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,12 +14,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.provisioning.UserDetailsManager;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;

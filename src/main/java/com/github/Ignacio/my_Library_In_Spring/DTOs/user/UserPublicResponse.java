@@ -1,4 +1,4 @@
-package com.github.Ignacio.my_Library_In_Spring.DTOs;
+package com.github.Ignacio.my_Library_In_Spring.DTOs.user;
 
 import lombok.Builder;
 import lombok.Getter;

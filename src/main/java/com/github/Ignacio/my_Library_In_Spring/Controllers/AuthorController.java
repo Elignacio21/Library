@@ -1,7 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Controllers;
 
-import com.github.Ignacio.my_Library_In_Spring.DTOs.AuthorRequest;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.AuthorResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorResponse;
 import com.github.Ignacio.my_Library_In_Spring.Service.AuthorService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;

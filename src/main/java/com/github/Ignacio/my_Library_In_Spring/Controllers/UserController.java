@@ -1,7 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Controllers;
 
-import com.github.Ignacio.my_Library_In_Spring.DTOs.UserPublicResponse;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.UserRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserPublicResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
 import com.github.Ignacio.my_Library_In_Spring.Service.LoanService;
 import com.github.Ignacio.my_Library_In_Spring.Service.UserService;
 import jakarta.validation.Valid;

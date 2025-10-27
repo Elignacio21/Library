@@ -1,5 +1,7 @@
-package com.github.Ignacio.my_Library_In_Spring.DTOs;
+package com.github.Ignacio.my_Library_In_Spring.DTOs.loan;
 
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.SimplyUser;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.SimplyBook;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;

@@ -1,7 +1,7 @@
-package com.github.Ignacio.my_Library_In_Spring.DTOs;
+package com.github.Ignacio.my_Library_In_Spring.Security;
 
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
-import com.github.Ignacio.my_Library_In_Spring.HandingError.NotFoundException;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;

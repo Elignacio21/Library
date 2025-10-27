@@ -1,12 +1,12 @@
 package com.github.Ignacio.my_Library_In_Spring.Service;
 
-import com.github.Ignacio.my_Library_In_Spring.DTOs.BookRequest;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.BookResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Author;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Book;
-import com.github.Ignacio.my_Library_In_Spring.HandingError.NotBooksAvailableException;
-import com.github.Ignacio.my_Library_In_Spring.HandingError.NotFoundException;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotBooksAvailableException;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryAuthor;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
 import org.junit.jupiter.api.BeforeEach;

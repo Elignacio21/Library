@@ -1,8 +1,8 @@
 package com.github.Ignacio.my_Library_In_Spring.Controllers;
 
-import com.github.Ignacio.my_Library_In_Spring.DTOs.LoanRequest;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.LoanResponse;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.MultipleLoanRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.LoanRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.LoanResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.MultipleLoanRequest;
 import com.github.Ignacio.my_Library_In_Spring.Service.LoanService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;

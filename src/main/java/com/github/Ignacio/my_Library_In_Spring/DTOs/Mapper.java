@@ -1,10 +1,21 @@
 package com.github.Ignacio.my_Library_In_Spring.DTOs;
 
+import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.SimplyBook;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.LoanRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.LoanResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.SimplyUser;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserPublicResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserResponse;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Author;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Book;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Loan;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
-import com.github.Ignacio.my_Library_In_Spring.HandingError.NotFoundException;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,7 +30,7 @@ public class Mapper {
     @Autowired
     private  RepositoryUser repositoryUser;
 
-    public Book toEntityBook(BookRequest request,Author author){
+    public Book toEntityBook(BookRequest request, Author author){
         return Book.builder()
                 .title(request.getTitle())
                 .author(author)

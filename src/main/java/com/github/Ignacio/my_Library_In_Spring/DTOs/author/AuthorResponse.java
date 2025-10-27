@@ -1,4 +1,4 @@
-package com.github.Ignacio.my_Library_In_Spring.DTOs;
+package com.github.Ignacio.my_Library_In_Spring.DTOs.author;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
@@ -6,11 +6,10 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
-
 @Getter
 @Setter
 @Builder
-public class AuthorRequest {
+public class  AuthorResponse {
 
     @Positive(message = "id not valid")
     private Long id;
@@ -23,10 +22,4 @@ public class AuthorRequest {
 
     @NotBlank(message = "biography not valid")
     private String biography;
-
-    public AuthorRequest(String name, String nationality, String biography) {
-        this.name = name;
-        this.nationality = nationality;
-        this.biography = biography;
-    }
 }

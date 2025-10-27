@@ -1,8 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Service.interfaces;
 
-import com.github.Ignacio.my_Library_In_Spring.DTOs.UserPublicResponse;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.UserRequest;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.UserResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserPublicResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
 
 import java.util.List;
 import java.util.Map;

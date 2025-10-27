@@ -1,8 +1,8 @@
 package com.github.Ignacio.my_Library_In_Spring.Service.interfaces;
 
-import com.github.Ignacio.my_Library_In_Spring.DTOs.LoanRequest;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.LoanResponse;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.MultipleLoanRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.LoanRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.LoanResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.MultipleLoanRequest;
 
 import java.time.LocalDateTime;
 import java.util.List;

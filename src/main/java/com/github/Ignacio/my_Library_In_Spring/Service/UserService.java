@@ -1,10 +1,10 @@
 package com.github.Ignacio.my_Library_In_Spring.Service;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.UserPublicResponse;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.UserRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserPublicResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
-import com.github.Ignacio.my_Library_In_Spring.HandingError.NotFoundException;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.UserServiceInterface;
 import jakarta.validation.Valid;

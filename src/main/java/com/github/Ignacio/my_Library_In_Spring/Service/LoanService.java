@@ -1,10 +1,17 @@
 package com.github.Ignacio.my_Library_In_Spring.Service;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.*;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.LoanItemRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.LoanRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.LoanResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.MultipleLoanRequest;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Book;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Loan;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
-import com.github.Ignacio.my_Library_In_Spring.HandingError.*;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.LoanValidationException;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotBooksAvailableException;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.UnauthorizedUserException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
