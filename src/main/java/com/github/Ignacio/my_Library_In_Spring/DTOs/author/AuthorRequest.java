@@ -6,7 +6,9 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
-
+/**
+ * DTO for author requests.
+ */
 @Getter
 @Setter
 @Builder

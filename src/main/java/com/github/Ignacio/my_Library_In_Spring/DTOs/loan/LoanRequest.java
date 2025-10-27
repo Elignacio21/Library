@@ -5,6 +5,9 @@ import jakarta.validation.constraints.Positive;
 import lombok.Getter;
 import lombok.Setter;
 
+/**
+ * DTO for loan requests.
+ */
 @Getter
 @Setter
 public class LoanRequest {

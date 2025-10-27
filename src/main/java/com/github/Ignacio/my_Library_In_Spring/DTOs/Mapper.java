@@ -23,6 +23,9 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 
+/**
+ * Mapper class for converting between entities and DTOs.
+ */
 @Component
 public class Mapper {
     @Autowired

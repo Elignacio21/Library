@@ -8,6 +8,9 @@ import lombok.Setter;
 
 import java.util.List;
 
+/**
+ * DTO for user responses.
+ */
 @Getter
 @Setter
 @Builder

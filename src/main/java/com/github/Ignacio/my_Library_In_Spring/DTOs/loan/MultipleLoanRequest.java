@@ -10,6 +10,9 @@ import lombok.Setter;
 
 import java.util.List;
 
+/**
+ * DTO for multiple loan requests.
+ */
 @Getter
 @Setter
 @Builder

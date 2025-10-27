@@ -6,6 +6,9 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
+/**
+ * DTO for loan item requests.
+ */
 @Getter
 @Setter
 @Builder

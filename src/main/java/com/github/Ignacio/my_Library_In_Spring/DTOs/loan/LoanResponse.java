@@ -8,6 +8,9 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+/**
+ * DTO for loan responses.
+ */
 @Getter
 @Setter
 @Builder
