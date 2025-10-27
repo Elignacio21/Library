@@ -9,18 +9,40 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Repository interface for managing Book entities.
+ */
 public interface RepositoryBook extends JpaRepository<Book,Long> {
     Optional<Book> findByTitle(String name);
 
+    /**
+     * Custom query to find books that are available.
+     * @return A list of available books.
+     */
     @Query("SELECT b FROM Book b WHERE b.available IS TRUE")
     List<Book> findBookIsAvailable();
 
+
+    /**
+     * Custom query to find books that are not available.
+     * @return A list of books that are not available.
+     */
     @Query("SELECT b FROM Book b WHERE b.available IS FALSE")
     List<Book> findBookIsNotAvailable();
 
+    /**
+     * Custom query to find books with available copies greater than a specified number.
+     * @param minCopies The minimum number of available copies.
+     * @return A list of books with available copies greater than the specified number.
+     */
     @Query("SELECT b FROM Book b WHERE b.availableCopies > :minCopies")
     List<Book> findBooksWithCopiesGreaterThan(@Param("minCopies") Integer minCopies);
 
+    /**
+     * Custom query to find books by gender.
+     * @param gender The gender of the book.
+     * @return A list of books matching the specified gender.
+     */
     @Query("SELECT b FROM Book b WHERE b.gender = :gender")
     List<Book> findBookByGender(@Param("gender")String gender);
 
