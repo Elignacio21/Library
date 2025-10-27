@@ -19,6 +19,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 
+/**
+ * Utility class for handling JWT operations such as token generation, validation,
+ * and extraction of user information.
+ */
 @Component
 public class JwtUtils {
 
@@ -30,6 +34,13 @@ public class JwtUtils {
     @Value("${spring.app.timeDuring}")
     private int timeDuring;
 
+
+    /**
+     * Extracts the JWT token from the Authorization header of the HTTP request.
+     *
+     * @param request the HTTP request containing the Authorization header
+     * @return the JWT token if present, otherwise null
+     */
     public String getJwtFromHeader(HttpServletRequest request){
         String headerRequest = request.getHeader("Authorization");
 
@@ -39,6 +50,12 @@ public class JwtUtils {
         return null;
     }
 
+    /**
+     * Generates a JWT token for the given user details.
+     *
+     * @param userDetails the user details for which the token is to be generated
+     * @return the generated JWT token
+     */
     public String generateTokenByName(UserDetails userDetails){
         Date now = new Date();
         String token = Jwts.builder()
@@ -51,6 +68,12 @@ public class JwtUtils {
         return token;
     }
 
+    /**
+     * Extracts the username from the given JWT token.
+     *
+     * @param token the JWT token
+     * @return the username extracted from the token
+     */
     public String getUsernameFromToken(String token){
         return Jwts.parser()
                 .verifyWith((SecretKey) key())
@@ -60,6 +83,12 @@ public class JwtUtils {
                 .getSubject();
     }
 
+    /**
+     * Validates the given JWT token.
+     *
+     * @param token the JWT token to be validated
+     * @return true if the token is valid, false otherwise
+     */
     public boolean isValid(String token){
         try{
             Jwts.parser()
@@ -79,6 +108,11 @@ public class JwtUtils {
         return false;
     }
 
+    /**
+     * Generates the signing key for JWT operations.
+     *
+     * @return the signing key
+     */
     public Key key(){
         logger.debug("Key Base64: {}", password);
         logger.debug("Longitud Base64: {}", password.length());

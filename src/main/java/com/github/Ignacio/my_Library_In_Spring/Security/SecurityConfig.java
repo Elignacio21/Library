@@ -20,6 +20,9 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+/**
+ * Security configuration class for setting up authentication and authorization.
+ */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -31,7 +34,13 @@ public class SecurityConfig {
     public AuthTokenFilter authTokenFilter(){
         return new AuthTokenFilter();
     }
-
+    /**
+     * Configures the security filter chain for HTTP requests.
+     *
+     * @param http the HttpSecurity object to configure
+     * @return the configured SecurityFilterChain
+     * @throws Exception if an error occurs during configuration
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests((request)->
@@ -51,12 +60,24 @@ public class SecurityConfig {
         return http.build();
     }
 
-
+    /**
+     * Configures an in-memory user details service with predefined users.
+     *
+     * @return the UserDetailsService instance
+     */
     @Bean
     public PasswordEncoder passwordEncoder(){
         return new BCryptPasswordEncoder();
     }
 
+
+    /**
+     * Configures the authentication manager with user details service and password encoder.
+     *
+     * @param builder the AuthenticationManagerBuilder to configure
+     * @return the configured AuthenticationManager
+     * @throws Exception if an error occurs during configuration
+     */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration builder) throws Exception{
         return builder.getAuthenticationManager();
