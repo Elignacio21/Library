@@ -2,9 +2,7 @@ package com.github.Ignacio.my_Library_In_Spring.DTOs;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorResponse;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.book.SimplyBook;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.*;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.LoanRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.LoanResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.SimplyUser;
@@ -33,6 +31,13 @@ public class Mapper {
     @Autowired
     private  RepositoryUser repositoryUser;
 
+    /**
+     * Converts a BookRequest DTO to a Book entity.
+     *
+     * @param request the BookRequest DTO containing book details
+     * @param author  the Author entity associated with the book
+     * @return the Book entity
+     */
     public Book toEntityBook(BookRequest request, Author author){
         return Book.builder()
                 .title(request.getTitle())
@@ -43,19 +48,58 @@ public class Mapper {
                 .build();
     }
 
+    /**
+     * Converts a BookRequest DTO to a Book entity, initializing both available and total copies with the stock value.
+     *
+     * @param request the BookRequest DTO containing book details
+     * @param author  the Author entity associated with the book
+     * @return the Book entity
+     */
+    public Book toEntityBookCreate(BookCreateRequest request, Author author){
+        if(!Genre.isValid(request.getGender().name())){
+            throw new IllegalArgumentException("Invalid genre: " + request.getGender());
+        }
+
+        return Book.builder()
+                .title(request.getTitle())
+                .author(author)
+                .editorial(request.getEditorial())
+                .gender(request.getGender())
+                .availableCopies(request.getStock())
+                .totalCopies(request.getStock())
+                .yearOfPublication(request.getYearOfPublication())
+                .build();
+    }
+
+    /**
+     * Converts a Book entity to a BookResponse DTO.
+     *
+     * @param request the Book entity
+     * @return the BookResponse DTO
+     */
     public BookResponse toBookResponse(Book request){
+        if(!Genre.isValid(request.getGender().name())){
+            throw new IllegalArgumentException("Invalid genre: " + request.getGender());
+        }
+
         return BookResponse.builder()
                 .id(request.getId())
                 .title(request.getTitle())
                 .authorName(request.getAuthor().getName())
                 .authorId(request.getAuthor().getId())
-                .gender(request.getGender())
+                .gender((request.getGender().name()))
                 .availableCopies(request.getAvailableCopies())
                 .totalCopies(request.getTotalCopies())
                 .available(request.isAvailable())
                 .build();
     }
 
+    /**
+     * Converts an AuthorRequest DTO to an Author entity.
+     *
+     * @param request the AuthorRequest DTO containing author details
+     * @return the Author entity
+     */
     public Author toEntityAuthor(AuthorRequest request){
         return Author.builder()
                 .name(request.getName())
@@ -64,6 +108,12 @@ public class Mapper {
                 .build();
     }
 
+    /**
+     * Converts an Author entity to an AuthorResponse DTO.
+     *
+     * @param request the Author entity
+     * @return the AuthorResponse DTO
+     */
     public AuthorResponse toAuthorResponse(Author request){
         return AuthorResponse.builder()
                 .id(request.getId())
@@ -73,6 +123,12 @@ public class Mapper {
                 .build();
     }
 
+    /**
+     * Converts a UserRequest DTO to a User entity.
+     *
+     * @param request the UserRequest DTO containing user details
+     * @return the User entity
+     */
     public User toUserEntity(UserRequest request){
         return  User.builder()
                 .name(request.getUsername())
@@ -88,6 +144,12 @@ public class Mapper {
                 .build();
     }
 
+    /**
+     * Converts a User entity to a UserPublicResponse DTO.
+     *
+     * @param user the User entity
+     * @return the UserPublicResponse DTO
+     */
     public UserPublicResponse toUserPublicResponse(User user){
         return UserPublicResponse.builder()
                 .id(user.getId())
@@ -98,6 +160,12 @@ public class Mapper {
                 .build();
     }
 
+    /**
+     * Converts a Loan entity to a LoanResponse DTO.
+     *
+     * @param loan the Loan entity
+     * @return the LoanResponse DTO
+     */
     public LoanResponse toLoanResponse(Loan loan){
         Book book = repositoryBook.findById(loan.getBook().getId())
                 .orElseThrow(() -> new NotFoundException("Book with id "+loan.getBook().getId()+"for mapping"));
@@ -109,6 +177,7 @@ public class Mapper {
         SimplyUser simplyUser = new SimplyUser(user.getId(),user.getName());
 
         return LoanResponse.builder()
+                .id(loan.getId())
                 .stock(loan.getStock())
                 .book(simplyBook)
                 .user(simplyUser)
@@ -118,6 +187,12 @@ public class Mapper {
                 .build();
     }
 
+    /**
+     * Converts a LoanRequest DTO to a Loan entity.
+     *
+     * @param loan the LoanRequest DTO containing loan details
+     * @return the Loan entity
+     */
     public Loan toLoanEntity(LoanRequest loan){
         Book book = repositoryBook.findById(loan.getBookId())
                 .orElseThrow(() -> new NotFoundException("Book with id "+loan.getBookId()+"for mapping"));

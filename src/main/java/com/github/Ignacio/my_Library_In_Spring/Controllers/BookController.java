@@ -1,5 +1,6 @@
 package com.github.Ignacio.my_Library_In_Spring.Controllers;
 
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookCreateRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
 import com.github.Ignacio.my_Library_In_Spring.Service.BookService;
@@ -89,7 +90,7 @@ public class BookController {
      * @return ResponseEntity containing the list of books with the specified gender
      */
     @GetMapping("/gender/{gender}")
-    public ResponseEntity<List<BookResponse>> getBooksByGender(String gender){
+    public ResponseEntity<List<BookResponse>> getBooksByGender(@PathVariable String gender){
         logger.info("Searching book by gender: {}",gender);
         List<BookResponse> response = service.getBookByGender(gender);
         logger.debug("Books with gender size: {}",response.size());
@@ -103,7 +104,7 @@ public class BookController {
      * @return ResponseEntity containing the created book details
      */
     @PostMapping
-    public ResponseEntity<?> postBook(@RequestBody @Valid BookRequest input){
+    public ResponseEntity<?> postBook(@RequestBody @Valid BookCreateRequest input){
         logger.info("Creating new book: {}", input.getTitle());
         BookResponse response = service.postBook(input);
         logger.info("Book created successfully - ID: {}, Title: {}", response.getId(), response.getTitle());

@@ -1,8 +1,10 @@
 package com.github.Ignacio.my_Library_In_Spring.Entity;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.*;
 
@@ -31,8 +33,9 @@ public class Book {
     @NotBlank(message = "editorial not valid")
     private String editorial;
 
-    @NotBlank(message = "gender not valid")
-    private String gender;
+    @NotNull(message = "gender not valid")
+    @Enumerated(EnumType.STRING)
+    private Genre gender;
 
     @NotBlank(message = "title not valid")
 
@@ -43,11 +46,22 @@ public class Book {
     private Integer totalCopies = 100;
 
     @Positive
-    @Builder.Default
-    private Integer availableCopies = totalCopies;
+    private Integer availableCopies;
 
-    @Builder.Default
-    private boolean available = totalCopies > 0;
+    @PrePersist
+    @PreUpdate
+    private void calculateAvailability() {
+        if (availableCopies == null) {
+            availableCopies = totalCopies;
+        }
+    }
+
+    private boolean available ;
+
+    @Transient
+    public boolean isAvailable() {
+        return availableCopies != null && availableCopies > 0;
+    }
 
     @OneToMany(mappedBy = "book")
     private List<Loan> loans;

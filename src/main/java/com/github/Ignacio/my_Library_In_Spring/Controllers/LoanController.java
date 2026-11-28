@@ -83,6 +83,15 @@ public class LoanController {
         return ResponseEntity.ok(result);
     }
 
+    @PatchMapping("/returnMultipleLoans")
+    public ResponseEntity<List<LoanResponse>> returnMultipleLoans(@RequestBody List<Long> loanIds) {
+        logger.info("Returning multiple loans with IDs: {}", loanIds);
+        List<LoanResponse> result = service.returnMultipleLoans(loanIds);
+        logger.info("Successfully returned {} loans", result.size());
+        logger.debug("Returned loan IDs: {}", result.stream().map(LoanResponse::getId).toList());
+        return ResponseEntity.ok(result);
+    }
+
     /**
      * Retrieves loan details by ID.
      *

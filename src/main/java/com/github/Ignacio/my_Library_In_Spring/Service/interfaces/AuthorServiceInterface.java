@@ -6,16 +6,16 @@ import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorResponse;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Interface for Author Service defining author-related operations.
+ */
 public interface AuthorServiceInterface {
-    //query method
     List<AuthorResponse> getAllAuthors();
     AuthorResponse getAuthorById(Long id);
     AuthorResponse getAuthorByName(String name);
 
-    //add authors
     AuthorResponse post(AuthorRequest request);
 
-    //edit
     AuthorResponse putAuthorById(Long id,AuthorRequest request);
     AuthorResponse putAuthorByName(String name,AuthorRequest request);
 

@@ -7,6 +7,9 @@ import com.github.Ignacio.my_Library_In_Spring.DTOs.loan.MultipleLoanRequest;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Interface for Loan Service defining loan-related operations.
+ */
 public interface LoanServiceInterface {
     LoanResponse createLoan(LoanRequest request) throws IllegalAccessException;
 

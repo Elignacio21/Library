@@ -16,7 +16,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Author {
+public class  Author {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

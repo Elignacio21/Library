@@ -1,0 +1,16 @@
+com.github.Ignacio.my_Library_In_Spring
+com.github.Ignacio.my_Library_In_Spring.Controllers
+com.github.Ignacio.my_Library_In_Spring.DTOs
+com.github.Ignacio.my_Library_In_Spring.DTOs.author
+com.github.Ignacio.my_Library_In_Spring.DTOs.book
+com.github.Ignacio.my_Library_In_Spring.DTOs.loan
+com.github.Ignacio.my_Library_In_Spring.DTOs.user
+com.github.Ignacio.my_Library_In_Spring.Entity
+com.github.Ignacio.my_Library_In_Spring.HandlingError
+com.github.Ignacio.my_Library_In_Spring.HandlingError.customException
+com.github.Ignacio.my_Library_In_Spring.HandlingError.model
+com.github.Ignacio.my_Library_In_Spring.Repository
+com.github.Ignacio.my_Library_In_Spring.Security
+com.github.Ignacio.my_Library_In_Spring.Security.Jwt
+com.github.Ignacio.my_Library_In_Spring.Service
+com.github.Ignacio.my_Library_In_Spring.Service.interfaces

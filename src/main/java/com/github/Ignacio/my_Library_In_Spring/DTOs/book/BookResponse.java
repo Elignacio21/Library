@@ -1,14 +1,14 @@
 package com.github.Ignacio.my_Library_In_Spring.DTOs.book;
 
-import lombok.Builder;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 /**
  * DTO for book responses.
  */
 @Getter
 @Setter
+@NoArgsConstructor
+@AllArgsConstructor
 @Builder
 public class BookResponse {
     private Long id ;
@@ -19,7 +19,4 @@ public class BookResponse {
     private Integer availableCopies;
     private Integer totalCopies;
     private boolean available;
-
-    public BookResponse(){}
-
 }

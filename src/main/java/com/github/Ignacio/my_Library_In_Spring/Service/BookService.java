@@ -1,8 +1,10 @@
 package com.github.Ignacio.my_Library_In_Spring.Service;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.*;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookCreateRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Author;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Book;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotBooksAvailableException;
@@ -99,7 +101,7 @@ public class BookService implements BookServiceInterface {
      * @throws RuntimeException if the author with the specified ID is not found
      */
     @Override
-    public BookResponse postBook(BookRequest input) {
+    public BookResponse postBook(BookCreateRequest input) {
         logger.info("Adding new book with title: {}", input.getTitle());
 
         Author author = repoAuthor.findById(input.getAuthorId())
@@ -108,7 +110,7 @@ public class BookService implements BookServiceInterface {
                 ));
 
         logger.debug("Author found: {} - {}", author.getId(), author.getName());
-        Book addBook = mapper.toEntityBook(input,author);
+        Book addBook = mapper.toEntityBookCreate(input,author);
 
         logger.debug("Saving new book: {}", addBook.getTitle());
         repoBook.save(addBook);
@@ -166,6 +168,8 @@ public class BookService implements BookServiceInterface {
                     });
         }
         logger.info("Updating fields the book ");
+
+
         bookUpdate.setTitle(update.getTitle());
         bookUpdate.setGender(update.getGender());
         bookUpdate.setYearOfPublication(update.getYearOfPublication());
@@ -244,7 +248,7 @@ public class BookService implements BookServiceInterface {
             }
                 break;
             case "gender" : if(value instanceof String){
-                book.setGender((String) value);
+                book.setGender(Genre.valueOf((String) value));
             }
                 break;
             case "yearOfPublication": if(value instanceof Number){
@@ -374,8 +378,11 @@ public class BookService implements BookServiceInterface {
     }
 
     /**
-     * Retrieves all books by a specific
-    */
+     * Retrieves all books by a specific gender.
+     * @param gender the gender to filter books by
+     * @return a list of BookResponse objects representing books of the specified gender
+     * @throws NotBooksAvailableException if no books of the specified gender are found
+     */
     public List<BookResponse> getBookByGender(String gender) {
         logger.info("Searching for books by gender: '{}'", gender);
         List<Book> list = repoBook.findBookByGender(gender);

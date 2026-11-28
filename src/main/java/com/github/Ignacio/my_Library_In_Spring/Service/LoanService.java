@@ -27,6 +27,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Service
+/**
+ *  Service class for managing loans.
+ */
 public class LoanService implements LoanServiceInterface {
 
     private static final Logger logger = LoggerFactory.getLogger(LoanService.class);
@@ -137,17 +140,34 @@ public class LoanService implements LoanServiceInterface {
         for (LoanItemRequest item : request.getBookIds()) {
             logger.debug("Processing loan for book ID {}", item.getBookId());
 
+
             LoanRequest singleLoanRequest = new LoanRequest(
                     item.getBookId(),
                     request.getIdUser(),
                     item.getStock());
-
+            isValidLoan(singleLoanRequest);
             LoanResponse response = createLoan(singleLoanRequest);
             result.add(response);
         }
 
         logger.info("All loans created successfully for user ID {}", request.getIdUser());
         return result;
+    }
+
+    /**
+     * Processes the return of multiple loans based on the provided list of loan IDs.
+     *
+     * @param loanIds the list of loan IDs to return
+     * @return List of LoanResponse representing the returned loans
+     */
+    @Transactional
+    public List<LoanResponse> returnMultipleLoans(List<Long> loanIds){
+        List<LoanResponse> response = new ArrayList<>();
+        for(Long id : loanIds){
+            LoanResponse returned = returnLoan(id);
+            response.add(returned);
+        }
+        return response;
     }
 
     /**
@@ -183,7 +203,6 @@ public class LoanService implements LoanServiceInterface {
     @Transactional
     public LoanResponse returnLoan(Long id) {
         logger.info("Attempting to return loan with ID {}", id);
-
         Loan loan = repositoryLoan.findById(id).orElseThrow(() -> {
             logger.error("Loan with ID {} not found for return", id);
             return new NotFoundException("Loan with id: " + id + " not found");

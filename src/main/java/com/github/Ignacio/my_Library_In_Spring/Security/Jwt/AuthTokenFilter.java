@@ -75,6 +75,13 @@ public class AuthTokenFilter extends OncePerRequestFilter {
         }
         filterChain.doFilter(request,response);
     }
+
+    /**
+     * Parses the JWT token from the HTTP request.
+     *
+     * @param request the HTTP request
+     * @return the JWT token if present, otherwise null
+     */
     private String parseJwt(HttpServletRequest request){
         String token = utils.getJwtFromHeader(request);
         logger.debug("-2AuthTokenFilter.java; {}",token);

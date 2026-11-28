@@ -1,15 +1,19 @@
 package com.github.Ignacio.my_Library_In_Spring.Service.interfaces;
 
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookCreateRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
 
 import java.util.Map;
 
+/**
+ * Interface for Book Service defining book-related operations.
+ */
 public interface BookServiceInterface {
     BookResponse getBookByName(String name);
     BookResponse getBookById(Long id);
 
-    BookResponse postBook(BookRequest input);
+    BookResponse postBook(BookCreateRequest input);
 
     boolean deleteBookById(Long id);
 

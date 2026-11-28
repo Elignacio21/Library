@@ -3,21 +3,21 @@ package com.github.Ignacio.my_Library_In_Spring.Repository;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 /**
  * Repository interface for managing User entities.
  */
-public interface    RepositoryUser extends JpaRepository<User,Long> {
+public interface  RepositoryUser extends JpaRepository<User,Long> {
 
-    /**
-     * Finds a user by their email.
-     * @param email The email of the user.
-     * @return An Optional containing the found user, or empty if not found.
-     */
+    Optional<User> findUserByName(String name);
+
+
     Optional<User> findByEmail(String email);
 
     /**
@@ -33,4 +33,7 @@ public interface    RepositoryUser extends JpaRepository<User,Long> {
      */
     @Query("SELECT u FROM User u WHERE u.isPenalized IS FALSE")
     List<User> findUserByIsNotPenalized();
+
+    @Query("SELECT u FROM User u WHERE u.penalityDate < :CURRENT_DATE AND u.isPenalized IS TRUE")
+    List<User> findUsersToRemovePenalty(@Param("CURRENT_DATE") LocalDateTime CURRENT_DATE);
 }

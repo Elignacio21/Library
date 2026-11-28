@@ -45,24 +45,21 @@ class AuthorServiceTest {
     void setUp(){
         MockitoAnnotations.openMocks(this);
 
-         author = new Author(1L
-                ,"Original"
-                ,"Original nationality"
-                ,"Original bio");
+        author = new Author();
+        author.setId(1L);
+        author.setName("Original");
+        author.setNationality("Original nationality");
+        author.setBiography("Original bio");
 
-        request = new AuthorRequest("Updated"
-                ,"Updated nationality"
-                ,"Updated bio");
+        request = Mockito.mock(AuthorRequest.class);
 
-        expectedOutput = new AuthorResponse(1L
-                ,"Updated"
-                ,"Updated nationality"
-                ,"Updated bio");
+        expectedOutput = Mockito.mock(AuthorResponse.class);
 
-        authorUpdate = new Author(1L
-                ,"Updated"
-                ,"Updated nationality"
-                ,"Updated bio");
+        authorUpdate = new Author();
+        authorUpdate.setId(1L);
+        authorUpdate.setName("Updated");
+        authorUpdate.setNationality("Updated nationality");
+        authorUpdate.setBiography("Updated bio");
     }
 
     @Test

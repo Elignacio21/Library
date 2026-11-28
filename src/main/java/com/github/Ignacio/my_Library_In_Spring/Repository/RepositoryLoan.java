@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 /**
  * Repository interface for managing Loan entities.
@@ -18,4 +19,7 @@ public interface RepositoryLoan extends JpaRepository<Loan,Long> {
      */
     @Query("SELECT l FROM Loan l WHERE l.user.id = :userId")
     List<Loan> findLoansByUserId(@Param("userId") Long userId);
+
+    @Query("SELECT l FROM Loan l WHERE l.returnDate < :currentDate AND l.returned = false")
+    List<Loan> findOverdueLoans(@Param("currentDate") LocalDateTime currentDate);
 }
