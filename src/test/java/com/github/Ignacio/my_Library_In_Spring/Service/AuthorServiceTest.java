@@ -43,17 +43,19 @@ class AuthorServiceTest {
 
     @BeforeEach
     void setUp(){
-        MockitoAnnotations.openMocks(this);
-
         author = new Author();
         author.setId(1L);
         author.setName("Original");
         author.setNationality("Original nationality");
         author.setBiography("Original bio");
 
-        request = Mockito.mock(AuthorRequest.class);
+        request = AuthorRequest.builder()
+                .name("Updated")
+                .nationality("Updated nationality")
+                .biography("Updated bio")
+                .build();
 
-        expectedOutput = Mockito.mock(AuthorResponse.class);
+        expectedOutput = AuthorResponse.builder().build();
 
         authorUpdate = new Author();
         authorUpdate.setId(1L);
@@ -150,13 +152,13 @@ class AuthorServiceTest {
     void putAuthorById() {
         when(repo.findById(1L)).thenReturn(Optional.of(author));
         when(repo.save(any(Author.class))).thenAnswer(param -> param.getArgument(0));
-        when(mapper.toAuthorResponse(author)).thenReturn(expectedOutput);
+        when(mapper.toAuthorResponse(any(Author.class))).thenReturn(expectedOutput);
 
         AuthorResponse result = underTest.putAuthorById(1L,request);
 
-        verify(repo).save(captor.capture());
         verify(repo).findById(1L);
-        verify(mapper).toAuthorResponse(any());
+        verify(repo).save(captor.capture());
+        verify(mapper).toAuthorResponse(any(Author.class));
 
         assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(authorUpdate);
         assertThat(result).isEqualTo(expectedOutput);

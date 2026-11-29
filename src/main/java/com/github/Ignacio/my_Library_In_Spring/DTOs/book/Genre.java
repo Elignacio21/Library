@@ -13,7 +13,8 @@ public enum Genre {
     THRILLER,
     EPIC_FANTASY,
     MAGICAL_REALISM,
-    SELF_HELP;
+    SELF_HELP,
+    DYSTOPIAN;
 
     public static boolean isValid(String value){
         for(Genre g : Genre.values()){

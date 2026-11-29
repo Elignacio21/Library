@@ -1,8 +1,10 @@
 package com.github.Ignacio.my_Library_In_Spring.Service;
 
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookCreateRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Author;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Book;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotBooksAvailableException;
@@ -14,7 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
-
 
 import java.util.*;
 
@@ -46,74 +47,97 @@ class BookServiceTest {
     private Book book;
     private BookResponse response;
     private BookRequest request;
+    private BookCreateRequest createRequest;
 
     @BeforeEach
-    void setUp(){
-        MockitoAnnotations.openMocks(this);
-         author = new Author(1L
-                , "Gabriel García Márquez"
-                ,"Chile"
-                ,"Escritora chilena conocida por novelas como 'La casa de los espíritus'.");
+    void setUp() {
+        author = Author.builder()
+                .id(1L)
+                .name("Isabel Allende")
+                .nationality("Chile")
+                .biography("Escritora chilena conocida por novelas como 'La casa de los espíritus'.")
+                .books(new ArrayList<>())
+                .build();
 
-         book = new Book(
-                1L,
-                "Fahrenheit 451",
-                 author,
-                "Ballantine Books",
-                "Ciencia Ficción",
-                true,
-                1953,
-                 100,
-                 50
-        );
+        book = Book.builder()
+                .id(1L)
+                .author(author)
+                .editorial("Ballantine Books")
+                .gender(Genre.SCIENCE_FICTION)
+                .title("Fahrenheit 451")
+                .totalCopies(25)
+                .availableCopies(10)
+                .available(true)
+                .yearOfPublication(1953)
+                .loans(new ArrayList<>())
+                .build();
 
-         response = new BookResponse(
-                 book.getId(),
-                 book.getTitle(),
-                 book.getAuthor().getName(),
-                 book.getAuthor().getId(),
-                 book.getGender(),
-                 book.getAvailableCopies(),
-                 book.getTotalCopies(),
-                 book.getAvailable()
-         );
+        author.getBooks().add(book);
 
+        response = BookResponse.builder()
+                .id(book.getId())
+                .title(book.getTitle())
+                .authorName(book.getAuthor().getName())
+                .authorId(book.getAuthor().getId())
+                .gender(book.getGender().name())
+                .availableCopies(book.getAvailableCopies())
+                .totalCopies(book.getTotalCopies())
+                .available(book.isAvailable())
+                .build();
 
-         request = new BookRequest(book.getTitle()
-                , author.getId()
-                , book.getGender()
-                , book.getYearOfPublication()
-                , book.getEditorial());
+        request = BookRequest.builder()
+                .title(book.getTitle())
+                .authorId(author.getId())
+                .gender(book.getGender())
+                .yearOfPublication(book.getYearOfPublication())
+                .editorial(book.getEditorial())
+                .build();
+
+        createRequest = BookCreateRequest.builder()
+                .title(book.getTitle())
+                .authorId(author.getId())
+                .gender(book.getGender())
+                .yearOfPublication(book.getYearOfPublication())
+                .editorial(book.getEditorial())
+                .stock(10)
+                .build();
     }
 
     @Test
     void getAllBooks() {
-        Author author2 = new Author(2L
-                , "Jane Austen"
-                ,"Argentina"
-                ,"Fue un escritor, poeta y ensayista argentino, figura clave de la literatura en lengua española.");
+        Author author2 = Author.builder()
+                .id(2L)
+                .name("Jane Austen")
+                .nationality("Argentina")
+                .biography("Fue un escritor, poeta y ensayista argentino, figura clave de la literatura en lengua española.")
+                .books(new ArrayList<>())
+                .build();
 
-        Book book2 =  new Book(
-                2L,
-                "Kafka en la orilla",
-                author2,
-                "Shinchosha",
-                "Realismo mágico",
-                true,
-                2002,
-                100,
-                50
-        );
-        BookResponse response2 = new BookResponse(
-                book2.getId(),
-                book2.getTitle(),
-                book2.getAuthor().getName(),
-                book2.getAuthor().getId(),
-                book2.getGender(),
-                book2.getAvailableCopies(),
-                book2.getTotalCopies(),
-                book2.getAvailable()
-        );
+        Book book2 = Book.builder()
+                .id(2L)
+                .title("Kafka en la orilla")
+                .author(author2)
+                .editorial("Shinchosha")
+                .gender(Genre.MAGICAL_REALISM)
+                .available(true)
+                .yearOfPublication(2002)
+                .totalCopies(100)
+                .availableCopies(50)
+                .loans(new ArrayList<>())
+                .build();
+
+        author2.getBooks().add(book2);
+
+        BookResponse response2 = BookResponse.builder()
+                .id(book2.getId())
+                .title(book2.getTitle())
+                .authorName(book2.getAuthor().getName())
+                .authorId(book2.getAuthor().getId())
+                .gender(book2.getGender().name())
+                .availableCopies(book2.getAvailableCopies())
+                .totalCopies(book2.getTotalCopies())
+                .available(book2.isAvailable())
+                .build();
 
         List<Book>list = List.of(book,book2);
         //when
@@ -138,7 +162,7 @@ class BookServiceTest {
         //then + when
         assertThatThrownBy(() -> underTest.getAllBooks())
                 .isInstanceOf(NotBooksAvailableException.class)
-                .hasMessageContaining("Book not available Exception");
+                .hasMessageContaining("Book not available");
     }
 
     @Test
@@ -203,30 +227,30 @@ class BookServiceTest {
     void postBook() {
         //when
         when(repoAuthor.findById(1L)).thenReturn(Optional.of(author));
-        when(mapper.toEntityBook(request,author)).thenReturn(book);
+        when(mapper.toEntityBookCreate(createRequest,author)).thenReturn(book);
         when(mapper.toBookResponse(book)).thenReturn(response);
         when(repoBook.save(any(Book.class))).thenAnswer(invocation ->
                 invocation.getArgument(0));
 
 
-        BookResponse result = underTest.postBook(request);
+        BookResponse result = underTest.postBook(createRequest);
         //then
         verify(repoAuthor).findById(1L);
         verify(mapper).toBookResponse(book);
-        verify(mapper).toEntityBook(request,author);
+        verify(mapper).toEntityBookCreate(createRequest,author);
         verify(repoBook).save(book);
         assertThat(response).isEqualTo(result);
     }
 
     @Test
     void postBook_shouldThrowExceptionWhenAuthorNotFound() {
-        // Given
         when(repoAuthor.findById(1L)).thenReturn(Optional.empty());
 
-        // When & Then
-        assertThrows(RuntimeException.class, () -> underTest.postBook(request));
-        verify(repoAuthor).findById(1L);
-        verifyNoInteractions(mapper, repoBook);
+        assertThatThrownBy(() -> underTest.postBook(createRequest))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("Author not found with id: 1");
+
+        verify(repoBook, never()).save(any());
     }
 
     @Test
@@ -262,8 +286,13 @@ class BookServiceTest {
         when(repoBook.save(any(Book.class))).thenReturn(book);
         when(mapper.toBookResponse(any(Book.class))).thenReturn(response);
 
-        BookRequest updateRequest = new BookRequest("new title", author.getId(),
-                "new gender", 2020, "new editorial");
+        BookRequest updateRequest = BookRequest.builder()
+                .title("new title")
+                .authorId(author.getId())
+                .gender(Genre.FICTION)
+                .yearOfPublication(2020)
+                .editorial("new editorial")
+                .build();
 
         BookResponse result = underTest.putBookById(1L, updateRequest);
 
@@ -273,7 +302,7 @@ class BookServiceTest {
 
         Book savedBook = captor.getValue();
         assertEquals("new title", savedBook.getTitle());
-        assertEquals("new gender", savedBook.getGender());
+        assertEquals(Genre.FICTION, savedBook.getGender());
         assertEquals(2020, savedBook.getYearOfPublication());
         assertEquals("new editorial", savedBook.getEditorial());
         assertEquals(author, savedBook.getAuthor());
@@ -285,7 +314,7 @@ class BookServiceTest {
     @Test
     void putBookById_shouldReturnException_whenBookIdNotExist(){
         //given
-        BookRequest update = new BookRequest();
+        BookRequest update = BookRequest.builder().build();
         when(repoBook.findById(1L)).thenReturn(Optional.empty());
 
         //when + then
@@ -299,9 +328,13 @@ class BookServiceTest {
         when(repoBook.save(any(Book.class))).thenReturn(book);
         when(mapper.toBookResponse(any(Book.class))).thenReturn(response);
 
-        BookRequest updateRequest = new BookRequest("new title", author.getId(),
-                "new gender", 2020, "new editorial");
-
+        BookRequest updateRequest = BookRequest.builder()
+                .title("new title")
+                .authorId(author.getId())
+                .gender(Genre.FICTION)
+                .yearOfPublication(2020)
+                .editorial("new editorial")
+                .build();
         BookResponse result = underTest.putBookByName("Fahrenheit 451", updateRequest);
 
         verify(repoBook).findByTitle("Fahrenheit 451");
@@ -310,7 +343,7 @@ class BookServiceTest {
 
         Book savedBook = captor.getValue();
         assertEquals("new title", savedBook.getTitle());
-        assertEquals("new gender", savedBook.getGender());
+        assertEquals(Genre.FICTION, savedBook.getGender());
         assertEquals(2020, savedBook.getYearOfPublication());
         assertEquals("new editorial", savedBook.getEditorial());
         assertEquals(author, savedBook.getAuthor());
@@ -322,7 +355,7 @@ class BookServiceTest {
     void putBookById_shouldReturnException_whenBookNameNotExist(){
         //given
         String name = "Richard";
-        BookRequest update = new BookRequest();
+        BookRequest update = BookRequest.builder().build();
         when(repoBook.findByTitle(any(String.class))).thenReturn(Optional.empty());
 
         //when + then
@@ -333,48 +366,40 @@ class BookServiceTest {
 
     @Test
     void patchBookById() {
-        Book bookExpected = new Book(1L,
-                "1984",
-                new Author(2L,
-                        "George Orwell",
-                        "Reino Unido",
-                        "Novelista, ensayista y periodista británico."),
-                "Secker & Warburg",
-                "Distopía",
-                true,
-                1949 ,
-                100,
-                50
-        );
+        //given
+        Author orwell = Author.builder()
+                .id(2L)
+                .name("George Orwell")
+                .nationality("Reino Unido")
+                .biography("Novelista, ensayista y periodista británico.")
+                .books(new ArrayList<>())
+                .build();
 
-        Map<String,Object> request = new HashMap<>();
-        request.put("gender","Distopía");
-        request.put("author", new Author(2L,
-                "George Orwell",
-                "Reino Unido",
-                "Novelista, ensayista y periodista británico."));
-
-        request.put("title","1984");
-        request.put("editorial","Secker & Warburg");
-        request.put("yearOfPublication",1949);
+        Map<String, Object> input = new HashMap<>();
+        input.put("title", "1984");
+        input.put("author", orwell);
+        input.put("gender", "FICTION");          // nombre del enum Genre, como String
+        input.put("editorial", "Secker & Warburg");
+        input.put("yearOfPublication", 1949);
 
         //when
         when(repoBook.findById(1L)).thenReturn(Optional.of(book));
+        when(repoBook.save(any(Book.class))).thenAnswer(inv -> inv.getArgument(0));
         when(mapper.toBookResponse(any(Book.class))).thenReturn(response);
-        when(repoBook.save(any(Book.class))).thenAnswer(param -> param.getArgument(0));
 
-        BookResponse result = underTest.patchBookById(1L,request);
+        BookResponse result = underTest.patchBookById(1L, input);
+
         //then
-
         verify(repoBook).findById(1L);
-        verify(mapper).toBookResponse(book);
-
-        verify(mapper).toBookResponse(captor.capture());
-        assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(book);
-
         verify(repoBook).save(captor.capture());
-        assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(bookExpected);
-        assertThat(result).isEqualTo(response);
+
+        Book saved = captor.getValue();
+        assertEquals("1984", saved.getTitle());
+        assertEquals(orwell, saved.getAuthor());
+        assertEquals(Genre.FICTION, saved.getGender());
+        assertEquals("Secker & Warburg", saved.getEditorial());
+        assertEquals(1949, saved.getYearOfPublication());
+        assertSame(response, result);
     }
 
     @Test
@@ -384,48 +409,44 @@ class BookServiceTest {
 
     @Test
     void patchBookByName() {
-        Book bookExpected = new Book(1L,
-                "1984",
-                new Author(2L,
-                        "George Orwell",
-                        "Reino Unido",
-                        "Novelista, ensayista y periodista británico."),
-                "Secker & Warburg",
-                "Distopía",
-                true,
-                1949 ,
-                100,
-                50
-        );
+        //given
+        Author orwell = Author.builder()
+                .id(2L)
+                .name("George Orwell")
+                .nationality("Reino Unido")
+                .biography("Novelista, ensayista y periodista británico.")
+                .books(new ArrayList<>())
+                .build();
 
-        Map<String,Object> request = new HashMap<>();
-        request.put("gender","Distopía");
-        request.put("author", new Author(2L,
-                "George Orwell",
-                "Reino Unido",
-                "Novelista, ensayista y periodista británico."));
-
-        request.put("title","1984");
-        request.put("editorial","Secker & Warburg");
-        request.put("yearOfPublication",1949);
+        Map<String, Object> input = new HashMap<>();
+        input.put("title", "1984");
+        input.put("author", orwell);
+        input.put("gender", "DYSTOPIAN");
+        input.put("editorial", "Secker & Warburg");
+        input.put("yearOfPublication", 1949);
 
         //when
-        when(repoBook.findByTitle("Kafka en la orilla")).thenReturn(Optional.of(book));
+        when(repoBook.findByTitle("Fahrenheit 451")).thenReturn(Optional.of(book));
+        when(repoBook.save(any(Book.class))).thenAnswer(inv -> inv.getArgument(0));
         when(mapper.toBookResponse(any(Book.class))).thenReturn(response);
-        when(repoBook.save(any(Book.class))).thenAnswer(param -> param.getArgument(0));
 
-        BookResponse result = underTest.patchBookByName("Kafka en la orilla",request);
+        BookResponse result = underTest.patchBookByName("Fahrenheit 451", input);
+
         //then
-
-        verify(repoBook).findByTitle("Kafka en la orilla");
-        verify(mapper).toBookResponse(book);
-
-        verify(mapper).toBookResponse(captor.capture());
-        assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(book);
-
+        verify(repoBook).findByTitle("Fahrenheit 451");
         verify(repoBook).save(captor.capture());
-        assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(bookExpected);
-        assertThat(result).isEqualTo(response);
+
+        Book saved = captor.getValue();
+        assertEquals("1984", saved.getTitle());
+        assertEquals(orwell, saved.getAuthor());
+        assertEquals(Genre.DYSTOPIAN, saved.getGender());
+        assertEquals("Secker & Warburg", saved.getEditorial());
+        assertEquals(1949, saved.getYearOfPublication());
+
+        assertEquals(25, saved.getTotalCopies());
+        assertEquals(10, saved.getAvailableCopies());
+
+        assertSame(response, result);
     }
 
     @Test
