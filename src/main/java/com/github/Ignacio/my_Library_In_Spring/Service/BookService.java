@@ -384,7 +384,7 @@ public class BookService implements BookServiceInterface {
      * @return a list of BookResponse objects representing books of the specified gender
      * @throws NotBooksAvailableException if no books of the specified gender are found
      */
-    public List<BookResponse> getBookByGender(String gender) {
+    public List<BookResponse> getBookByGender(Genre gender) {
         logger.info("Searching for books by gender: '{}'", gender);
         List<Book> list = repoBook.findBookByGender(gender);
 

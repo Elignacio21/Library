@@ -1,5 +1,6 @@
 package com.github.Ignacio.my_Library_In_Spring.Repository;
 
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Book;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -44,6 +45,6 @@ public interface RepositoryBook extends JpaRepository<Book,Long> {
      * @return A list of books matching the specified gender.
      */
     @Query("SELECT b FROM Book b WHERE b.gender = :gender")
-    List<Book> findBookByGender(@Param("gender")String gender);
+    List<Book> findBookByGender(@Param("gender") Genre gender);
 
 }

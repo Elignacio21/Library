@@ -3,6 +3,7 @@ package com.github.Ignacio.my_Library_In_Spring.Controllers;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookCreateRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
 import com.github.Ignacio.my_Library_In_Spring.Service.BookService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -51,9 +52,9 @@ public class BookController {
      * @return ResponseEntity containing the book details
      */
     @GetMapping("/{id}")
-    public ResponseEntity<?> getBookById(@PathVariable int id){
+    public ResponseEntity<?> getBookById(@PathVariable Long id){
         logger.info("Searching for book with ID: {}", id);
-        BookResponse response = service.getBookById((long) id);
+        BookResponse response = service.getBookById(id);
         logger.debug("Book found: {}", response.getTitle());
         return ResponseEntity.ok(response);
     }
@@ -90,7 +91,7 @@ public class BookController {
      * @return ResponseEntity containing the list of books with the specified gender
      */
     @GetMapping("/gender/{gender}")
-    public ResponseEntity<List<BookResponse>> getBooksByGender(@PathVariable String gender){
+    public ResponseEntity<List<BookResponse>> getBooksByGender(@PathVariable Genre gender){
         logger.info("Searching book by gender: {}",gender);
         List<BookResponse> response = service.getBookByGender(gender);
         logger.debug("Books with gender size: {}",response.size());
@@ -120,9 +121,9 @@ public class BookController {
      * @return ResponseEntity containing the updated book details
      */
     @PatchMapping("/{id}")
-    public ResponseEntity<?> patchBook(@PathVariable int id,@RequestBody Map<String,Object> update){
+    public ResponseEntity<?> patchBook(@PathVariable Long id,@RequestBody Map<String,Object> update){
         logger.info("Partially updating book ID: {} with fields: {}", id, update.keySet());
-        BookResponse response = service.patchBookById((long)id,update);
+        BookResponse response = service.patchBookById(id,update);
         logger.info("Book ID: {} updated successfully", id);
         return ResponseEntity.ok(response);
     }
@@ -150,9 +151,9 @@ public class BookController {
      * @return ResponseEntity containing the updated book details
      */
     @PutMapping("/{id}")
-    public ResponseEntity<?> putBookId(@PathVariable int id,@RequestBody @Valid BookRequest request){
+    public ResponseEntity<?> putBookId(@PathVariable Long id,@RequestBody @Valid BookRequest request){
         logger.info("Fully updating book ID: {}", id);
-        BookResponse update = service.putBookById((long)id,request);
+        BookResponse update = service.putBookById(id,request);
         logger.info("Book ID: {} fully updated", id);
         return ResponseEntity.ok(update);
     }
@@ -179,8 +180,8 @@ public class BookController {
      * @return ResponseEntity indicating the result of the deletion
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteBook(@PathVariable int id){
-        boolean result = service.deleteBookById((long)id);
+    public ResponseEntity<?> deleteBook(@PathVariable Long id){
+        boolean result = service.deleteBookById(id);
         return ResponseEntity.ok(result);
     }
 }

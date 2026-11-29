@@ -1,5 +1,6 @@
 package com.github.Ignacio.my_Library_In_Spring.HandlingError;
 
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.*;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.model.ApiError;
 
@@ -13,8 +14,10 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -132,7 +135,7 @@ public class GlobalExceptionHandler {
                 .stream()
                 .map(violation -> new ValidationDetail(
                         violation.getPropertyPath().toString(),
-                        violation.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName(), // tipo de validación
+                        violation.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName(),
                         violation.getMessage()
                 ))
                 .toList();
@@ -183,6 +186,31 @@ public class GlobalExceptionHandler {
                 .code(HttpStatus.BAD_REQUEST.value())
                 .type("BAD_REQUEST")
                 .message(ex.getMessage())
+                .path(uri)
+                .time(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<?> methodArgumentTypeMismatchException(MethodArgumentTypeMismatchException ex , WebRequest request) {
+        String uri = request.getDescription(false).replace("uri=", "");
+        Class<?> requiredType = ex.getRequiredType();
+
+        String message;
+        if (requiredType != null && requiredType.isEnum()) {
+            message = "Invalid value '" + ex.getValue() + "' for parameter '" + ex.getName()
+                    + "'. Valid values: " + Arrays.toString(requiredType.getEnumConstants());
+        } else {
+            String expected = requiredType != null ? requiredType.getSimpleName() : "unknown";
+            message = "Invalid value '" + ex.getValue() + "' for parameter '" + ex.getName()
+                    + "'. Expected type: " + expected;
+        }
+
+        ApiError result = ApiError.builder()
+                .code(HttpStatus.BAD_REQUEST.value())
+                .type("BAD_REQUEST")
+                .message(message)
                 .path(uri)
                 .time(LocalDateTime.now())
                 .build();
