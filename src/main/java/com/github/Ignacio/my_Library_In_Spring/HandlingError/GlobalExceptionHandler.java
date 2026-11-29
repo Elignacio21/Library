@@ -177,7 +177,7 @@ public class GlobalExceptionHandler {
      * @return ResponseEntity containing the ApiError
      */
     @ExceptionHandler(LoanValidationException.class)
-    public ResponseEntity<?> loanValidationException(UnauthorizedUserException ex , WebRequest request) {
+    public ResponseEntity<?> loanValidationException(LoanValidationException ex , WebRequest request) {
         String uri = request.getDescription(false).replace("uri=", "");
 
         ApiError result = ApiError.builder()
