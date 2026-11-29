@@ -1,766 +1,453 @@
-# Library Management System – Spring Boot REST API
+# Library Management System
 
-## 📌 Overview
-This project is a **backend REST API** built with **Spring Boot 3.5.x** and **Java 21**.  
-It provides a complete system for **library management**, allowing CRUD operations on books, authors, users, and loans.
+REST API for managing a library: books, authors, users and loans, secured
+with JWT authentication.
 
-The application uses:
-- **Spring Data JPA** for persistence
-- **Spring Security + JWT** for authentication and authorization
-- **Role-based access control**
-- **Stateless sessions** using JWT tokens
+**Stack:** Java 21 · Spring Boot 3.5.3 · Spring Data JPA (Hibernate) ·
+Spring Security + JWT (JJWT 0.12.6) · Jakarta Validation · MySQL 8 · Lombok ·
+JUnit 5 + Mockito · Maven (wrapper included)
 
----
+## What the application does
 
-## 🚀 Features
-- User authentication with JWT
-- Role-based authorization (ADMIN / USER)
-- CRUD operations for:
-    - Books
-    - Authors
-    - Users
-    - Loans
-- Book availability tracking
-- Multiple loan creation
-- User penalization
-- RESTful API design
+- **Authentication:** users log in and receive a JWT. Every other endpoint
+  requires that token (stateless sessions).
+- **Books and authors:** full CRUD. Every book belongs to one author and has a
+  genre from a fixed catalog (the `Genre` enum) and a stock of copies.
+- **Users:** registered with a username and a password (stored as a BCrypt
+  hash). A user can be penalized, which prevents borrowing books.
+- **Loans:** a user borrows copies of a book. The loan decreases the available
+  copies and returning it gives them back. Several loans can be created, or
+  returned, in a single request.
+- **Penalties:** a scheduled job penalizes users with overdue loans every day
+  and lifts expired penalties. Penalties can also be applied manually.
 
----
+All data is stored in MySQL: it survives restarting the server.
 
-## 🛠️ Technologies
-- Java `21`
-- Spring Boot `3.5.3`
-- Spring Web (REST)
-- Spring Data JPA
-- Spring Security
-- JWT (JJWT `0.12.6`)
-- Hibernate / Jakarta Validation
-- MySQL Connector/J
-- Lombok (optional)
-- Maven (with `mvnw` wrapper)
+## Getting started
 
----
+Requirements: JDK 21, a running MySQL 8 server and Git. Maven does not need to
+be installed: the project includes the Maven wrapper (`mvnw`).
 
-## 📋 Prerequisites
-- JDK `21`
-- MySQL (or compatible RDBMS)
-- Linux / macOS / Windows terminal
-- Git
-
----
-
-## ⚙️ Installation
-
-### 1. Clone the repository
 ```bash
-git clone <repo-url>
+git clone <repository-url>
 cd my-Library-In-Spring
-```
-# Configure the database
 
+# 1. Create the database (once)
+mysql -u <user> -p -e "CREATE DATABASE library;"
 
-src/main/resources/application.properties
+# 2. Database credentials, as environment variables
+export DB_USER=<mysql-user>
+export DB_PASS=<mysql-password>
 
-Configure:
-- spring.datasource.url
-- spring.datasource.username
-- spring.datasource.password
-- JWT secret and expiration values
-
-⚠️ It is recommended to externalize sensitive values using environment variables.
-
----
-
-# Build the project
-
-```bash
-./mvnw clean package
-```
-## Run the application
-### Development mode
-
-``` bash
+# 3. Start the application (listens on http://localhost:8081)
 ./mvnw spring-boot:run
 ```
 
-### Run packaged JAR
+On Windows (PowerShell) use `$env:DB_USER="<mysql-user>"` and `mvnw.cmd`.
 
-``` bash
+On the first start Hibernate creates the tables (`spring.jpa.hibernate.ddl-auto=update`)
+and `DataInitializer` creates an administrator if it does not exist:
+
+| Field    | Value               |
+|----------|---------------------|
+| Name     | `admin`             |
+| Email    | `admin@library.com` |
+| Password | `admin123`          |
+| Roles    | `ADMIN`, `USER`     |
+
+Change that password in any shared environment.
+
+Verify that it works by logging in (see [Authentication](#authentication)):
+
+```bash
+curl -X POST localhost:8081/signing -H "Content-Type: application/json" \
+  -d '{"username":"admin@library.com","password":"admin123"}'
+# {"username":"admin@library.com","token":"eyJ...","roles":["ADMIN","USER"]}
+```
+
+### Build and run the packaged JAR
+
+```bash
+./mvnw clean package            # runs the tests and builds the JAR
 java -jar target/my-Library-In-Spring-0.0.1-SNAPSHOT.jar
 ```
-# ▶️ Usage Guide
-Once the application is running, you can interact with the API using Postman or curl.
 
-All secured endpoints require a JWT token sent in the Authorization header.
+## Configuration
 
-# 🔐 Authentication
-## Login
-Send a POST request to:
+Defined in `src/main/resources/application.properties`. Any property can be
+overridden with an environment variable (Spring relaxed binding), so secrets
+never need to be written in the file.
+**Never commit real credentials or secrets to Git.**
 
+| Property / variable        | Description                                          | Default                                   |
+|----------------------------|------------------------------------------------------|-------------------------------------------|
+| `DB_USER`                  | MySQL user (**required**)                            | none                                      |
+| `DB_PASS`                  | MySQL password (**required**)                        | none                                      |
+| `spring.datasource.url` (`SPRING_DATASOURCE_URL`) | JDBC URL of the database      | `jdbc:mysql://localhost:3306/library?useSSL=false&serverTimezone=UTC` |
+| `server.port` (`SERVER_PORT`) | HTTP port                                         | `8081`                                    |
+| `spring.app.password` (`SPRING_APP_PASSWORD`) | JWT signing secret, **Base64** encoded | development value in the file |
+| `spring.app.timeDuring` (`SPRING_APP_TIMEDURING`) | Token lifetime in milliseconds    | `1231231111` (about 14 days)              |
+| `spring.jpa.hibernate.ddl-auto` | Schema management                               | `update`                                  |
 
-POST /api/auth/login
-Request body:
+In any shared or production environment, replace the JWT secret with your own
+random value of at least 32 bytes:
 
-``` json
+```bash
+export SPRING_APP_PASSWORD=$(openssl rand -base64 64)
+```
+
+## Authentication
+
+Every endpoint except `POST /signing` requires a JWT in the `Authorization`
+header.
+
+**Login:** `POST /signing`
+
+```json
 {
-  "username": "admin",
+  "username": "admin@library.com",
   "password": "admin123"
 }
 ```
-On successful authentication, a JWT token will be returned.
 
-# Authorization Header
-``` bash
+Response:
+
+```json
+{
+  "username": "admin@library.com",
+  "token": "eyJhbGciOiJIUzUxMiJ9...",
+  "roles": ["ADMIN", "USER"]
+}
+```
+
+> The `username` field of the login request is matched against the user's
+> **email**. Users created through `POST /users` get the generated email
+> `<username>@gmail.com`, so a user created as `leo` logs in with
+> `leo@gmail.com`.
+
+Send the token on every request:
+
+```bash
 Authorization: Bearer <your-jwt-token>
 ```
-# 🔑 API Endpoints (ADMIN role)
-## 📚 Books Management
-- GET /api/books – Get all books 
-  - example of output:
-    ````json
-    [  
-      {
-        "id": 3,
-        "title": "One Hundred Years of Solitude",
-        "authorName": "Gabriel García Márquez",
-        "authorId": 1,
-        "gender": "Magical realism",
-        "availableCopies": 10,
-        "totalCopies": 120,
-        "available": true
-      },
-      {
-        "id": 5,
-        "title": "Harry Potter and the Philosopher's Stone",
-        "authorName": "J.K. Rowling",
-        "authorId": 2,
-        "gender": "Fantasy",
-        "availableCopies": 80,
-        "totalCopies": 100,
-        "available": true
-      }
-    ]
-    ````
 
-- POST /api/books – Create a new book
-    - example of input:
-        ````json
-       {  
-          "title": "Harry Potter and the Chamber of Secrets.",
-          "authorId": 2,
-          "gender": "Fantasy",
-          "stock": 120,
-          "yearOfPublication": 1997,
-          "editorial": "Salamander Editions"
-       }
-       ````
-    - example of output:
-         ````json
-        {
-          "id": 6,
-          "title": "Harry Potter and the Chamber of Secrets.",
-          "authorName": "J.K. Rowling",
-          "authorId": 2,
-          "gender": "Fantasy",
-          "availableCopies": 120,
-          "totalCopies": 120,
-          "available": true
-        }
-       ````
-- GET /api/books/{id} – Get book by ID
-    - example of output with id 3:
-        ````json
-        {
-         "id": 3,
-         "title": "One Hundred Years of Solitude",
-         "authorName": "Gabriel García Márquez",
-         "authorId": 1,
-         "gender": "Magical realism",
-         "availableCopies": 1,
-         "totalCopies": 100,
-         "available": true
-       }
-        ````
-- PUT /api/books/{id} – Update book by ID
-    - Example of input with id 5:
-      ````json
-       {
-        "title": "Harry Potter and the Philosopher's Stone - Special Edition",
-        "authorId": 2,
-        "gender": "Fantasy",
-        "stock": 100,
-        "yearOfPublication": 1997,
-        "editorial": "Bloomsbury"
-       }
-      ````
-    - Example of output:
-      ````json
-       {
-         "id": 5,
-         "title": "Harry Potter y la piedra filosofal -Special Edicion",
-         "authorName": "J.K. Rowling",
-         "authorId": 2,
-         "gender": "Fantasía",
-         "availableCopies": 80,
-         "totalCopies": 100,
-         "available": true
-       }  
-       ````
-- DELETE /api/books/{id} – Delete book by ID only if the book is not on loan
-    - example of output with id 5:
-      ````json
-      true
-      ````
-    
-- GET /api/books/isAvailable – Get available books
-  - example of output:
-      ````json
-    [
-      {
-        "id": 3,
-        "title": "One Hundred Years of Solitude",
-        "authorName": "Gabriel García Márquez",
-        "authorId": 1,
-        "gender": "Magical realism",
-        "availableCopies": 1,
-        "totalCopies": 100,
-        "available": true
-      },
-      {
-        "id": 5,
-        "title": "Harry Potter y la piedra filosofal -Special Edicion",
-        "authorName": "J.K. Rowling",
-        "authorId": 2,
-        "gender": "Fantasía",
-        "availableCopies": 80,
-        "totalCopies": 100,
-        "available": true
-      }
-    ] 
-      ````
-- GET /api/books/isNotAvailable – Get unavailable books
-  - example of output:
-     ````json
-      [
-        {
-          "id": 6,
-          "title": "Harry Potter y la cámara secreta.",
-          "authorName": "J.K. Rowling",
-          "authorId": 2,
-          "gender": "Fantasía",
-          "availableCopies": 100,
-          "totalCopies": 100,
-          "available": true
-        }
-      ]
-      ````
+Passwords are stored as BCrypt hashes. Tokens are signed with the configured
+secret and expire after `spring.app.timeDuring` milliseconds.
 
-- GET /api/books/gender/{gender} – Get books by gender
-    - example of output with gender "Fantasía":
-      ````json
-        [
-          { 
-           "id": 5,
-           "title": "Harry Potter y la piedra filosofal -Special Edicion",
-           "authorName": "J.K. Rowling",
-           "authorId": 2,
-           "gender": "Fantasía",
-           "availableCopies": 80,
-           "totalCopies": 100,
-           "available": true
-         },
-         {
-          "id": 6,
-          "title": "Harry Potter y la cámara secreta.",
-          "authorName": "J.K. Rowling",
-          "authorId": 2,
-          "gender": "Fantasía",
-          "availableCopies": 100,
-          "totalCopies": 100,
-          "available": true
-           }
-        ]
-       ````
-- PATCH /api/books/ - Partially update book 
-   - example of input:
-     ````json
-     {
-       "availableCopies": 2
-     }
-     ````
-   - example of output:
-     ````json
-     {
-       "id": 3,
-       "title": "One Hundred Years of Solitude",
-       "authorName": "Gabriel García Márquez",
-       "authorId": 1,
-       "gender": "Magical realism",
-       "availableCopies": 1,
-       "totalCopies": 100,
-       "available": true
-     }
-     ````
----
-## ✍️ Authors Management
-- GET /api/authors – Get all authors
-  - example of output:
-    ````json
-    [
-      {
-        "id": 1,
-        "name": "Gabriel García Márquez",
-        "nationality": "Colombian",
-        "biography": "Famous Colombian writer and Nobel Prize winner"
-      },
-      {
-        "id": 2,
-        "name": "J.K. Rowling",
-        "nationality": "British",
-        "biography": "Author of the Harry Potter series, one of the most widely read and successful writers in the world"
-      },
-      {
-        "id": 3,
-        "name": "Isaac Asimov",
-        "nationality": "United States",
-        "biography": "Professor of biochemistry and author of seminal science fiction works such as the Foundation series"
-      }
-     ]
-      ````
-- POST /api/authors – Create a new author
-  - example of input:
-    ````json
-      {
-       "name": "Jane Austen",
-       "nationality": "British",
-        "biography": "English novelist whose works reflect the life of the rural bourgeoisie of her time, known for their irony."
-      }
-    ````
-    - example of output:
-     ````json
-        {
-    "id": 6,
-    "name": "Jane Austen",
-    "nationality": "British",
-    "biography": "English novelist whose works reflect the life of the rural bourgeoisie of her time, known for their irony."
-        }
-    ````
-- GET /api/authors/{id} – Get author by ID
-    - example of output with id 1:
-        ````json
-        {
-        "id": 1,
-        "name": "Gabriel García Márquez",
-        "nationality": "Colombian",
-        "biography": "Famous Colombian writer and Nobel Prize winner"
-        }
-        ````
-- PUT /api/authors/{id} – Update author by ID 
-    - Example of input with id 1:
-       ````json
-        {
-         "id": 1,
-         "name": "Gabriel García Márquez",
-         "nationality": "Colombian",
-         "biography": "Famous Colombian writer and Nobel Prize winner"
-        }
-       ````
-- DELETE /api/authors/{id} – Delete author by ID
-   - example of output with id 1:
-      ````json
-        true
-      ````
---- 
-## 👤 Users Management
-- GET /api/users – Get all users
-  - example of output:
-      ````json
-    [
-    {
-        "id": 1,
-        "username": "john_doe",
-          "roles": [
-        "ROLE_USER"
-      ],
-      "penalityDate": "2025-11-17T23:33:23.989786",
-      "penalized": true
-    },
-    {
-        "id": 3,
-        "username": "Agustin",
-        "roles": [
-        "ROLE_ADMIN",
-        "ROLE_USER"
-      ],
-     "penalityDate": null,
-     "penalized": false
-    }
-    ]
-      ````
-- GET /api/users/isPenalized - Get all penalized users
-  - example of output:
-      ````json
-    [
-      {
-        "id": 1,
-        "username": "john_doe",
-        "roles": [
-          "ROLE_USER"
-        ],
-        "penalityDate": "2025-11-17T23:33:23.989786",
-        "penalized": true
-      },
-      {
-        "id": 3,
-        "username": "Agustin",
-        "roles": [
-        "ROLE_ADMIN",
-        "ROLE_USER"
-      ],
-     "penalityDate": "2025-12-17T23:33:23.124186",
-     "penalized": true
-      }
-      
-    ]
-      ````
-- GET /api/users/isNotPenalized - Get all non-penalized users
-  - example of output:
-    ````json
-    [
-      {
-        "id": 4,
-        "username": "Leo",
-        "roles": [
-          "ROLE_USER"
-         ],
-        "penalityDate": null,
-        "penalized": false
-      }
-    ]
-    ````
-- POST /api/users – Create a new user
-  - example of input:
-    ````json
-    {
-      "username": "Leo",
-      "password": "ElBarca12."
-    }
-    ````
-   - example of output:
-    ````json
-    {
-      "id": 4,
-      "username": "Leo",
-      "roles": [
-        "ROLE_USER"
-       ],
-      "penalityDate": null,
-      "penalized": false
-    } 
-    ````
+**Authorization today:** the roles are `ADMIN` and `USER`, and routes under
+`/admin/**` are reserved for `ADMIN`, but no endpoint lives there yet. Any
+authenticated user can call every endpoint listed below.
 
-- GET /api/users/{id} – Get user by ID
-  - example of output with id 4:
-    ````json
-    {
-      "id": 4,
-      "username": "Leo",
-      "roles": [
-        "ROLE_USER"
-       ],
-      "penalityDate": null,
-      "penalized": false
-    } 
-    ````
+## Try the API by hand
 
-- DELETE /api/users/{id} – Delete user by ID
-   - example of output with id 4:
-      ````json
-      true
-      ````
-   
+With the server running, in another terminal (the ids are the ones returned by
+each response; the administrator already uses user id 1):
 
-- PATCH /api/users/{id} – Partially update user
-  - example of input:
-    ````json
-    {
-      "username": "Leonel."
-    }
-    ````
-  - example of output:
-    ````json
-    {
-      "id": 4,
-      "username": "Leonel.",
-      "roles": [
-        "ROLE_USER"
-       ],
-      "penalityDate": null,
-      "penalized": false
-    } 
-    ````
+```bash
+# 1. Log in and keep the token
+curl -X POST localhost:8081/signing -H "Content-Type: application/json" \
+  -d '{"username":"admin@library.com","password":"admin123"}'
+export TOKEN=<paste the token here>
 
-- PATCH /api/users/penalize/{id} – Penalize user
-  - example of output with id 4:
-     ````json
-      true
-      ````
----
-## 📄 Loans Management 
-- POST /api/loans – Create a loan
-  - example of input:
-    ````json
-    {
-      "bookId": 5, 
-      "idUser": 3,
-      "stock": 2
-    }
-    ````
-  - example of output:
-    ````json
-    {
-      "id": 7,
-      "stock": 2,
-        "book": {
-          "id": 5,
-          "title": "Harry Potter and the Philosopher's Stone - Special Edition"
-    },
-      "user": {
-         "id": 3,
-         "name": "Agustin"
-    },
-      "loanDate": "2025-12-30T00:40:39.252405119",
-      "returnDate": "2026-01-09T00:40:39.25367267",
-      "returned": false
-    }
-    ````
-- POST /api/loans/multipleLoan – Create multiple loans
-   - example of input :
-      ````json
-      {
-        "idUser": 3,
-        "bookIds": [
-          {
-          "bookId": 3,
-          "stock": 2
-          },
-          {
-          "bookId": 5,
-          "stock": 1
-          }
-        ]
-      }
-      ````
-   - example of output:
-      ````json
-      [
-        {
-          "id": 8,
-          "stock": 2,
-          "book": {
-            "id": 3,
-            "title": "One Hundred Years of Solitude"
-            },
-          "user": {
-            "id": 3,
-            "name": "Agustin"
-            },
-         "loanDate": "2025-12-30T00:56:25.33178967",
-         "returnDate": "2026-01-09T00:56:25.332465029",
-         "returned": false
-       },
-       {
-          "id": 9,
-          "stock": 1,
-          "book": {
-            "id": 5,
-            "title": "Harry Potter and the Philosopher's Stone - Special Edition"
-            },
-          "user": {
-            "id": 3,
-            "name": "Agustin"
-            },
-         "loanDate": "2025-12-30T00:56:25.337579877",
-         "returnDate": "2026-01-09T00:56:25.338012609",
-         "returned": false
-       }
-     ]
-      ````
-- PATCH /api/loans/returnLoan/{id} – Return loan
-  - example of output with id 7:
-    ````json
-    {
-    "id": 7,
-    "stock": 2,
-    "book": {
-        "id": 5,
-        "title": "Harry Potter and the Philosopher's Stone - Special Edition"
-    },
-    "user": {
-        "id": 3,
-        "name": "Agustin"
-    },
-    "loanDate": "2025-12-30T00:40:39.252405",
-    "returnDate": "2026-01-09T00:40:39.253673",
-    "returned": true
-    }
-    ````
-    
-- GET /api/loans/getLoansByUserId/{id} – Get loans by user ID
-  - example of output with id 3:
-    ````json
-    [
-      {
-        "id": 3,
-        "stock": 2,
-        "book": {
-            "id": 3,
-            "title": "One Hundred Years of Solitude"
-          },
-        "user": {
-            "id": 3,
-            "name": "Agustin"
-          },
-        "loanDate": "2025-10-18T23:36:46.522032",
-        "returnDate": "2025-10-28T23:36:46.525558",
-        "returned": false
-      },
-      {
-        "id": 4,
-        "stock": 47,
-        "book": {
-            "id": 3,
-            "title": "One Hundred Years of Solitude"
-          },
-        "user": {
-            "id": 3,
-            "name": "Agustin"
-         },
-        "loanDate": "2025-10-18T23:37:17.508153",
-        "returnDate": "2025-10-28T23:37:17.510854",
-        "returned": true
-      },
-      {
-        "id": 7,
-        "stock": 2,
-        "book": {
-            "id": 5,
-            "title": "Harry Potter and the Philosopher's Stone - Special Edition"
-         },
-        "user": {
-            "id": 3,
-            "name": "Agustin"
-        },
-        "loanDate": "2025-12-30T00:40:39.252405",
-        "returnDate": "2026-01-09T00:40:39.253673",
-        "returned": true
-      },
-      {
-        "id": 8,
-        "stock": 2,
-        "book": {
-            "id": 3,
-            "title": "One Hundred Years of Solitude"
-        },
-        "user": {
-            "id": 3,
-            "name": "Agustin"
-        },
-        "loanDate": "2025-12-30T00:56:25.33179",
-        "returnDate": "2026-01-09T00:56:25.332465",
-        "returned": false
-      },
-      {
-        "id": 9,
-        "stock": 1,
-        "book": {
-            "id": 5,
-            "title": "Harry Potter and the Philosopher's Stone - Special Edition"
-        },
-        "user": {
-            "id": 3,
-            "name": "Agustin"
-        },
-        "loanDate": "2025-12-30T00:56:25.33758",
-        "returnDate": "2026-01-09T00:56:25.338013",
-        "returned": false
-      }
-     ]
-    ````
-- Patch /api/loans/returnMultipleLoans - Return multiple loans
-  - example of input:
-    ````json
-    {
-      "loanIds": [8,9]
-    }
-    ````
-  - example of output:
-    ````json
-    [
-      {
-        "id": 8,
-        "stock": 2,
-        "book": {
-          "id": 3,
-          "title": "One Hundred Years of Solitude"
-        },
-        "user": {
-          "id": 3,
-          "name": "Agustin"
-        },
-        "loanDate": "2025-12-30T00:56:25.33178967",
-        "returnDate": "2026-01-09T00:56:25.332465029",
-        "returned": true
-      },
-      {
-        "id": 9,
-        "stock": 1,
-        "book": {
-          "id": 5,
-          "title": "Harry Potter and the Philosopher's Stone - Special Edition"
-        },
-        "user": {
-          "id": 3,
-          "name": "Agustin"
-        },
-        "loanDate": "2025-12-30T00:56:25.337579877",
-        "returnDate": "2026-01-09T00:56:25.338012609",
-        "returned": true
-      }
-    ]
-    ````
----
-# 📂 Documentation
-- Javadoc (API): docs//apidocs/index.html 
-- Direct link: [Open Javadoc](./docs/apidocs/index.html) 
-- Javadoc can also be generated with Maven: 
-- ./mvnw javadoc:javadoc (output: target/site/apidocs) 
-- Additional documentation may be placed under docs/.
+# 2. Create an author (will be author 1)
+curl -X POST localhost:8081/authors \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"Gabriel García Márquez","nationality":"Colombian","biography":"Colombian writer and Nobel Prize winner"}'
 
+# 3. Create a book with 10 copies
+curl -X POST localhost:8081/books \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"title":"One Hundred Years of Solitude","authorId":1,"gender":"MAGICAL_REALISM","stock":10,"yearOfPublication":1967,"editorial":"Sudamericana"}'
 
-target/site/apidocs
-# 🧪 Running in Production
-``bash
-./mvnw clean package -DskipTests
-java -jar target/*.jar
-``
-Use:
+# 4. Create a user (the password needs 5+ characters)
+curl -X POST localhost:8081/users \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"username":"leo","password":"secret123"}'
 
-- Environment variables
+# 5. Lend 2 copies of book 1 to user 2
+curl -X POST localhost:8081/loans \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"bookId":1,"idUser":2,"stock":2}'
 
-- External .properties files
+# 6. The book now has 8 available copies
+curl localhost:8081/books/1 -H "Authorization: Bearer $TOKEN"
 
-- Secure secrets management
+# 7. List the loans of user 2
+curl localhost:8081/loans/getLoansByUserId/2 -H "Authorization: Bearer $TOKEN"
 
-# 📝 Notes
-Lombok is optional; enable annotation processing in your IDE if used.
+# 8. Return the loan (use the loan id returned in step 5)
+curl -X PATCH localhost:8081/loans/1 -H "Authorization: Bearer $TOKEN"
+```
 
-Review pom.xml for plugins and build configuration.
+Typical book response (step 6):
 
-```md
-## 🚧 Future Improvements
-- Pagination & sorting
-- Swagger / OpenAPI
-- Refresh tokens
-- Docker support
-- Unit & integration tests
+```json
+{
+  "id": 1,
+  "title": "One Hundred Years of Solitude",
+  "authorName": "Gabriel García Márquez",
+  "authorId": 1,
+  "gender": "MAGICAL_REALISM",
+  "availableCopies": 8,
+  "totalCopies": 10,
+  "available": true
+}
+```
+
+Typical loan response (step 5):
+
+```json
+{
+  "id": 1,
+  "stock": 2,
+  "book": { "id": 1, "title": "One Hundred Years of Solitude" },
+  "user": { "id": 2, "name": "leo" },
+  "loanDate": "2026-11-29T10:15:30.123456",
+  "returnDate": "2026-12-09T10:15:30.123456",
+  "returned": false
+}
+```
+
+## Endpoints
+
+All endpoints receive and return JSON. The base URL is
+`http://localhost:8081` (there is no `/api` prefix). Except for `/signing`,
+all of them need the `Authorization: Bearer <token>` header.
+
+### Authentication
+
+| Method | Path       | Description                                          |
+|--------|------------|------------------------------------------------------|
+| POST   | `/signing` | Log in. Body: `username`, `password` → `token`, `roles` |
+
+### Books
+
+| Method | Path                     | Description |
+|--------|--------------------------|-------------|
+| GET    | `/books`                 | List all books |
+| GET    | `/books/{id}`            | Get a book by id |
+| GET    | `/books/isAvailable`     | List books with available copies |
+| GET    | `/books/isNotAvailable`  | List books without available copies |
+| GET    | `/books/gender/{gender}` | List books of a genre (see [Genres](#genres)) |
+| POST   | `/books`                 | Create a book. Body: `title`, `authorId`, `gender`, `stock`, `yearOfPublication`, `editorial` → `201` |
+| PUT    | `/books/{id}`            | Replace a book. Body: `title`, `authorId`, `gender`, `yearOfPublication`, `editorial` |
+| PUT    | `/books/name/{name}`     | Same as above, looking the book up by title |
+| PATCH  | `/books/{id}`            | Partial update. Body: any of `title`, `gender`, `yearOfPublication`, `editorial` |
+| PATCH  | `/books/name/{name}`     | Same as above, looking the book up by title |
+| DELETE | `/books/{id}`            | Delete a book |
+
+Notes:
+
+- `stock` sets both the total and the available copies of the new book.
+- In a `PATCH`, `gender` is the name of the genre as text (for example
+  `"FANTASY"`), and an unknown field is rejected. To change the author, use `PUT`.
+
+Example PATCH body:
+
+```json
+{ "title": "1984", "gender": "FICTION", "yearOfPublication": 1949 }
+```
+
+### Authors
+
+| Method | Path                    | Description |
+|--------|-------------------------|-------------|
+| GET    | `/authors`              | List all authors |
+| GET    | `/authors/{id}`         | Get an author by id |
+| GET    | `/authors/name/{name}`  | Get an author by name |
+| POST   | `/authors`              | Create an author. Body: `name`, `nationality`, `biography` |
+| PUT    | `/authors/{id}`         | Replace an author. Same body as `POST` |
+| PUT    | `/authors/name/{name}`  | Same as above, looking the author up by name |
+| PATCH  | `/authors/{id}`         | Partial update. Body: any of `name`, `nationality`, `biography` |
+| PATCH  | `/authors/name/{name}`  | Same as above, looking the author up by name |
+| DELETE | `/authors/{id}`         | Delete an author |
+
+### Users
+
+| Method | Path                      | Description |
+|--------|---------------------------|-------------|
+| GET    | `/users`                  | List all users |
+| GET    | `/users/{id}`             | Get a user by id |
+| GET    | `/users/isPenalized`      | List penalized users |
+| GET    | `/users/isNotPenalized`   | List users that are not penalized |
+| POST   | `/users`                  | Create a user. Body: `username`, `password` |
+| PUT    | `/users/{id}`             | Replace a user. Same body as `POST` |
+| PATCH  | `/users/{id}`             | Partial update. Body: `username` and/or `password` |
+| PATCH  | `/users/penalize/{id}`    | Penalize a user for 30 days |
+| DELETE | `/users/{id}`             | Delete a user |
+
+User responses never include the password:
+
+```json
+{
+  "id": 2,
+  "username": "leo",
+  "roles": ["ROLE_USER"],
+  "penalized": false,
+  "penalityDate": null
+}
+```
+
+### Loans
+
+| Method | Path                         | Description |
+|--------|------------------------------|-------------|
+| POST   | `/loans`                     | Create a loan. Body: `bookId`, `idUser`, `stock` (number of copies) |
+| POST   | `/loans/multipleLoan`        | Create several loans for one user. Body: `idUser`, `bookIds` |
+| PATCH  | `/loans/{id}`                | Return a loan |
+| PATCH  | `/loans/returnMultipleLoans` | Return several loans. Body: a JSON array of loan ids |
+| GET    | `/loans/{id}`                | Get a loan by id |
+| GET    | `/loans/getLoansByUserId/{id}` | List all the loans of a user |
+
+Create several loans:
+
+```json
+{
+  "idUser": 2,
+  "bookIds": [
+    { "bookId": 1, "stock": 2 },
+    { "bookId": 3, "stock": 1 }
+  ]
+}
+```
+
+Return several loans (the body is the array itself, not an object):
+
+```json
+[8, 9]
+```
+
+## Errors
+
+Errors use a common JSON format:
+
+```json
+{
+  "code": 404,
+  "type": "NOT_FOUND",
+  "message": "Book with id: 99 not found",
+  "path": "/books/99",
+  "time": "2026-11-29T10:15:30.123456",
+  "details": null
+}
+```
+
+Validation errors (`400`) add a `details` list with one entry per invalid
+field:
+
+```json
+{
+  "code": 400,
+  "type": "BAD_REQUEST",
+  "message": "Validation failed for argument ...",
+  "path": "/books",
+  "time": "2026-11-29T10:15:30.123456",
+  "details": [
+    { "field": "title", "errorCode": "NotBlank", "message": "must not be blank" }
+  ]
+}
+```
+
+| Status | When |
+|--------|------|
+| `400`  | Invalid request body (see `details`); invalid loan (quantity lower than 1, not enough copies, loan already returned); path parameter of the wrong type (for example an unknown genre, which lists the valid values) |
+| `401`  | Missing, invalid or expired token. This response has its own shape: `{"Status", "Error", "message", "path"}` |
+| `403`  | The user is not allowed to do that, for example a penalized user trying to borrow a book |
+| `404`  | The resource does not exist, or a list endpoint has no results (empty lists are reported as `404`, not `204`) |
+
+## Business rules
+
+- **Authors:** `name`, `nationality` and `biography` are required.
+- **Books:** `title` and `editorial` are required, `authorId` must belong to an
+  existing author, `yearOfPublication` and `stock` must be positive, and
+  `gender` must be one of the genres below.
+- **Users:** `username` is required and the password must have at least 5
+  characters. New users receive the `USER` role.
+- **Loans:**
+  - the quantity must be 1 or more and cannot exceed the available copies;
+  - creating a loan subtracts the copies from the book, returning it adds them
+    back, and a loan cannot be returned twice;
+  - the return date is 10 days after the loan date;
+  - a penalized user cannot borrow books;
+  - when several loans are created in one request, they are all created or none
+    is (one transaction).
+- **Penalties:**
+  - every day at midnight a scheduled job (`PenaltyService.checkPenalties`)
+    penalizes users with overdue loans that were not returned, and lifts the
+    penalties whose date has expired;
+  - an administrator can penalize a user manually for 30 days with
+    `PATCH /users/penalize/{id}`.
+
+### Genres
+
+`FICTION`, `NON_FICTION`, `MYSTERY`, `FANTASY`, `SCIENCE_FICTION`,
+`BIOGRAPHY`, `HISTORY`, `ROMANCE`, `THRILLER`, `EPIC_FANTASY`,
+`MAGICAL_REALISM`, `SELF_HELP` (the `Genre` enum is the source of truth).
+
+## Data model
+
+```
+Author 1 ──── * Book 1 ──── * Loan * ──── 1 User
+```
+
+Tables: `author`, `book`, `loan`, `user` and `user_roles` (the roles of each
+user). A book keeps its `totalCopies` and its `availableCopies`; a loan stores
+how many copies were borrowed (`stock`), the loan and return dates and whether
+it was returned.
+
+## Tests
+
+```bash
+./mvnw test                                   # whole suite
+./mvnw test -Dtest=BookServiceTest            # one class
+./mvnw test -Dtest=BookServiceTest#putBookById  # one test
+./mvnw test-compile                           # compile only, lists all errors
+```
+
+The service tests (`BookServiceTest`, `AuthorServiceTest`) use Mockito and need
+neither Spring nor a database. `MyLibraryInSpringApplicationTests` starts the
+whole application, so it needs MySQL running and the `DB_USER` and `DB_PASS`
+variables set.
+
+## Documentation
+
+- Javadoc: [`docs/apidocs/index.html`](./docs/apidocs/index.html)
+- Generate it again with `./mvnw javadoc:javadoc` (output in
+  `target/reports/apidocs` or `target/site/apidocs`).
+
+## Project structure
+
+```
+src/main/java/com/github/Ignacio/my_Library_In_Spring/
+├── MyLibraryInSpringApplication.java   # Entry point (enables scheduling)
+├── Controllers/        # REST endpoints (Auth, Book, Author, User, Loan)
+├── Service/            # Business logic (+ interfaces/, DataInitializer, PenaltyService)
+├── Repository/         # Spring Data JPA repositories
+├── Entity/             # JPA entities: Author, Book, Loan, User
+├── DTOs/               # Request/response objects, Mapper and the Genre enum
+├── Security/           # Spring Security config, JWT filter and utilities
+└── HandlingError/      # GlobalExceptionHandler, custom exceptions, ApiError
+src/main/resources/application.properties
+src/test/               # JUnit 5 + Mockito tests
+docs/apidocs/           # Generated Javadoc
+```
+
+Controllers only translate HTTP to service calls, services hold the business
+rules and are the only layer that uses the repositories, and every error goes
+through `GlobalExceptionHandler`.
+
+## Known limitations and roadmap
+
+- **Roles are not enforced per endpoint yet:** any authenticated user can call
+  every endpoint (see [Authentication](#authentication)).
+- **Login uses the email:** the `username` field of `POST /signing` is matched
+  against the email, which is generated as `<username>@gmail.com` for users
+  created through the API.
+- **Availability lists:** `/books/isAvailable` and `/books/isNotAvailable` may
+  not reflect the current stock. Use the `availableCopies` and `available`
+  fields of the book instead.
+- **Deleting referenced records:** deleting a book that has loans, or an author
+  that has books, is rejected by the database and the API does not return a
+  descriptive error yet.
+- **Planned:** pagination and sorting, Swagger / OpenAPI, refresh tokens and
+  Docker support.
