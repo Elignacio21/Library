@@ -460,4 +460,24 @@ class BookServiceTest {
         assertThatThrownBy(() -> underTest.patchBookByName(name,update)).isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("Book with title: "+name+" not found");
     }
+
+    @Test
+    void getBookByGender() {
+        when(repoBook.findBookByGender(Genre.SCIENCE_FICTION)).thenReturn(List.of(book));
+        when(mapper.toBookResponse(book)).thenReturn(response);
+
+        List<BookResponse> result = underTest.getBookByGender(Genre.SCIENCE_FICTION);
+
+        assertEquals(1, result.size());
+        verify(repoBook).findBookByGender(Genre.SCIENCE_FICTION);
+    }
+
+    @Test
+    void getBookByGender_shouldThrow_whenNoBooks() {
+        when(repoBook.findBookByGender(Genre.FANTASY)).thenReturn(List.of());
+
+        assertThatThrownBy(() -> underTest.getBookByGender(Genre.FANTASY))
+                .isInstanceOf(NotBooksAvailableException.class)
+                .hasMessageContaining("Gender not registered");
+    }
 }
