@@ -120,7 +120,7 @@ public class BookController {
      * @return ResponseEntity containing the updated book details
      */
     @PatchMapping("/{id}")
-    public ResponseEntity<?> patchBook(@PathVariable int id, Map<String,Object> update){
+    public ResponseEntity<?> patchBook(@PathVariable int id,@RequestBody Map<String,Object> update){
         logger.info("Partially updating book ID: {} with fields: {}", id, update.keySet());
         BookResponse response = service.patchBookById((long)id,update);
         logger.info("Book ID: {} updated successfully", id);
@@ -135,7 +135,7 @@ public class BookController {
      * @return ResponseEntity containing the updated book details
      */
     @PatchMapping("/name/{name}")
-    public ResponseEntity<?> patchBookName(@PathVariable String name, Map<String,Object> update){
+    public ResponseEntity<?> patchBookName(@PathVariable String name,@RequestBody Map<String,Object> update){
         logger.info("Partially updating book by name: {} with fields: {}", name, update.keySet());
         BookResponse response = service.patchBookByName(name,update);
         logger.info("Book '{}' updated successfully", name);
@@ -165,7 +165,7 @@ public class BookController {
      * @return ResponseEntity containing the updated book details
      */
     @PutMapping("/name/{name}")
-    public ResponseEntity<?> putBookName(@PathVariable String name, BookRequest request){
+    public ResponseEntity<?> putBookName(@PathVariable String name,@RequestBody @Valid BookRequest request){
         logger.info("Fully updating book by name: {}", name);
         BookResponse update = service.putBookByName(name,request);
         logger.info("Book '{}' fully updated", name);
