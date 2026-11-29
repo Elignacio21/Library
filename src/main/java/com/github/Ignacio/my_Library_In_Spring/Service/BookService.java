@@ -7,6 +7,7 @@ import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Author;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Book;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotAuthorAvailableException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotBooksAvailableException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryAuthor;
@@ -98,14 +99,14 @@ public class BookService implements BookServiceInterface {
      *
      * @param input the BookRequest object containing book details
      * @return a BookResponse object representing the added book
-     * @throws RuntimeException if the author with the specified ID is not found
+     * @throws NotFoundException if the author with the specified ID is not found
      */
     @Override
     public BookResponse postBook(BookCreateRequest input) {
         logger.info("Adding new book with title: {}", input.getTitle());
 
         Author author = repoAuthor.findById(input.getAuthorId())
-                .orElseThrow(() -> new RuntimeException(
+                .orElseThrow(() -> new NotFoundException(
                         "Author not found with id: " + input.getAuthorId()
                 ));
 
@@ -383,7 +384,7 @@ public class BookService implements BookServiceInterface {
      * @return a list of BookResponse objects representing books of the specified gender
      * @throws NotBooksAvailableException if no books of the specified gender are found
      */
-    public List<BookResponse> getBookByGender(String gender) {
+    public List<BookResponse> getBookByGender(Genre gender) {
         logger.info("Searching for books by gender: '{}'", gender);
         List<Book> list = repoBook.findBookByGender(gender);
 
