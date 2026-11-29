@@ -64,7 +64,7 @@ public class JwtUtils {
                 .signWith(key())
                 .issuedAt(now)
                 .compact();
-        logger.info("TOKEN GENERADO: {}", token);
+        logger.info("JWT token generated for user: {}", userDetails.getUsername());
         return token;
     }
 

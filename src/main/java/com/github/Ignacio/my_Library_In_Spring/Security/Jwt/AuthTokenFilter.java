@@ -48,7 +48,7 @@ public class AuthTokenFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         try{
             String token = parseJwt(request);
-            logger.debug("Token extracted from the header: {}", token);
+            logger.debug("JWT token extracted from Authorization header for request: {}", request.getRequestURI());
             if(token != null && utils.isValid(token)){
                 String username = utils.getUsernameFromToken(token);
                 logger.debug("Token valid. Username extracted: {}", username);
@@ -67,8 +67,7 @@ public class AuthTokenFilter extends OncePerRequestFilter {
                 logger.info("Authentication established for user: {}", username);
 
             }else {
-                logger.warn("Token is null or invalid: {}",token);
-
+                logger.warn("Missing or invalid JWT token for request {}", request.getRequestURI());
             }
         }catch (Exception e ){
             logger.error("Error en JwtFilter: {}", e.getMessage(), e);
