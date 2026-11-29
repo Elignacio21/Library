@@ -104,7 +104,7 @@ public class LoanService implements LoanServiceInterface {
 
         if (book.getAvailableCopies() == 0) {
             logger.warn("Book ID {} is out of stock", book.getId());
-            throw new NotBooksAvailableException("stock not available of book with id: " + book.getId());
+            throw new LoanValidationException("stock not available of book with id: " + book.getId());
         }
 
         if (request.getStock() > book.getAvailableCopies()) {

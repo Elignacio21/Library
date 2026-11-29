@@ -247,7 +247,7 @@ class BookServiceTest {
         when(repoAuthor.findById(1L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> underTest.postBook(createRequest))
-                .isInstanceOf(RuntimeException.class)
+                .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("Author not found with id: 1");
 
         verify(repoBook, never()).save(any());

@@ -34,7 +34,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<?> notFoundException(NotFoundException ex, HttpServletRequest request ){
         ApiError result = ApiError.builder()
                 .code(HttpStatus.NOT_FOUND.value())
-                .type("NOT FOUND")
+                .type("NOT_FOUND")
                 .message(ex.getMessage())
                 .path(request.getRequestURI())
                 .time(LocalDateTime.now())
@@ -87,14 +87,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<?> notAuthorAndBookAvailableException(RuntimeException ex,WebRequest request){
         String uri = request.getDescription(false).replace("uri=","");
         ApiError result = ApiError.builder()
-                .code(HttpStatus.NO_CONTENT.value())
-                .type("NOT CONTENT")
-                .message(ex.getMessage())
+                .code(HttpStatus.NOT_FOUND.value())
+                .type("NOT_FOUND")
                 .message(ex.getMessage())
                 .path(uri)
                 .time(LocalDateTime.now())
                 .build();
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).body(result);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(result);
     }
 
     /**
@@ -166,7 +165,7 @@ public class GlobalExceptionHandler {
                 .message(ex.getMessage())
                 .path(uri).time(LocalDateTime.now())
                 .build();
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(result);
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(result);
     }
 
     /**
