@@ -7,11 +7,14 @@ import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Author;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Book;
+import com.github.Ignacio.my_Library_In_Spring.Entity.Loan;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.ConflictException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotAuthorAvailableException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotBooksAvailableException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryAuthor;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
+import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.BookServiceInterface;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -36,6 +39,10 @@ public class BookService implements BookServiceInterface {
 
     @Autowired
     private RepositoryAuthor repoAuthor;
+
+    @Autowired
+    private RepositoryLoan repoLoan;
+
     @Autowired
     private Mapper mapper;
 
@@ -129,6 +136,13 @@ public class BookService implements BookServiceInterface {
      */
     @Override
     public boolean deleteBookById(Long id) {
+        if (repoLoan.existsByBookIdAndReturnedFalse(id)) {
+            throw new ConflictException("Book with id: " + id + " is currently on loan and cannot be deleted");
+        }
+        if (repoLoan.existsByBookId(id)) {
+            throw new ConflictException("Book with id: " + id + " has loan history and cannot be deleted");
+        }
+
         logger.info("Attempting book with id: {}",id);
         return repoBook.findById(id)
                 .map(book ->{

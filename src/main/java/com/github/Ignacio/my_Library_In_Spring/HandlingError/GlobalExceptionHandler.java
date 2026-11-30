@@ -216,4 +216,17 @@ public class GlobalExceptionHandler {
                 .build();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);
     }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiError> conflictException(ConflictException ex, HttpServletRequest request) {
+        ApiError result = ApiError.builder()
+                .code(HttpStatus.CONFLICT.value())
+                .type("CONFLICT")
+                .message(ex.getMessage())
+                .path(request.getRequestURI())
+                .time(LocalDateTime.now())
+                .build();
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(result);
+    }
 }
