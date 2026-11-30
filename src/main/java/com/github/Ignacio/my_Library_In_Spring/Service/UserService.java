@@ -101,12 +101,8 @@ public class UserService implements UserServiceInterface {
 
         String usernameLower = input.getUsername().toLowerCase(Locale.ROOT);
         List<String> assignedRoles;
-        if (usernameLower.startsWith("agustin")) {
-            assignedRoles = Arrays.asList("ROLE_ADMIN", "ROLE_USER");
-            logger.debug("Assigned roles {} to user '{}'", assignedRoles, input.getUsername());
-        } else {
-            assignedRoles = List.of("ROLE_USER");
-        }
+
+        assignedRoles = List.of("ROLE_USER");
 
         user.setRoles(assignedRoles);
         user.setPenalized(false);
