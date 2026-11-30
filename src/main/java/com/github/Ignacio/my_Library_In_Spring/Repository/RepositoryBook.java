@@ -47,4 +47,5 @@ public interface RepositoryBook extends JpaRepository<Book,Long> {
     @Query("SELECT b FROM Book b WHERE b.gender = :gender")
     List<Book> findBookByGender(@Param("gender") Genre gender);
 
+    boolean existsByAuthorId(Long authorId);
 }

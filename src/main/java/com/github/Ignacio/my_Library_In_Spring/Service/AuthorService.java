@@ -4,9 +4,12 @@ import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Author;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.ConflictException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotAuthorAvailableException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryAuthor;
+import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
+import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.AuthorServiceInterface;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +30,9 @@ public class AuthorService implements AuthorServiceInterface {
 
     @Autowired
     private RepositoryAuthor repoAuthor;
+
+    @Autowired
+    private RepositoryBook repoBook;
 
     @Autowired
     private Mapper mapper;
@@ -243,6 +249,11 @@ public class AuthorService implements AuthorServiceInterface {
      */
     @Override
     public boolean deleteAuthorById(Long id) {
+
+        if(repoBook.existsByAuthorId(id)){
+            throw new ConflictException("Author with id: " + id + " has associated books and cannot be deleted");
+        }
+
         logger.info("entering method deleteAuthorById with id {}",id);
         return repoAuthor.findById(id).map(author -> {
             repoAuthor.delete(author);
