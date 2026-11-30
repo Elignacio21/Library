@@ -7,10 +7,12 @@ import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Author;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Book;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.ConflictException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotBooksAvailableException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryAuthor;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
+import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,6 +32,9 @@ class BookServiceTest {
 
     @Mock
     private RepositoryBook repoBook;
+
+    @Mock
+    private RepositoryLoan repoLoan;
 
     @Mock
     private RepositoryAuthor repoAuthor;
@@ -67,7 +72,6 @@ class BookServiceTest {
                 .title("Fahrenheit 451")
                 .totalCopies(25)
                 .availableCopies(10)
-                .available(true)
                 .yearOfPublication(1953)
                 .loans(new ArrayList<>())
                 .build();
@@ -119,7 +123,6 @@ class BookServiceTest {
                 .author(author2)
                 .editorial("Shinchosha")
                 .gender(Genre.MAGICAL_REALISM)
-                .available(true)
                 .yearOfPublication(2002)
                 .totalCopies(100)
                 .availableCopies(50)
@@ -479,5 +482,27 @@ class BookServiceTest {
         assertThatThrownBy(() -> underTest.getBookByGender(Genre.FANTASY))
                 .isInstanceOf(NotBooksAvailableException.class)
                 .hasMessageContaining("Gender not registered");
+    }
+    // BookServiceTest
+    @Test
+    void deleteBookById_shouldThrowConflict_whenBookIsOnLoan() {
+        when(repoLoan.existsByBookIdAndReturnedFalse(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> underTest.deleteBookById(1L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("is currently on loan");
+
+        verify(repoBook, never()).delete(any());
+    }
+
+    @Test
+    void deleteBookById_shouldThrowConflict_whenBookHasLoanHistory() {
+        when(repoLoan.existsByBookId(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> underTest.deleteBookById(1L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("has loan history");
+
+        verify(repoBook, never()).delete(any());
     }
 }

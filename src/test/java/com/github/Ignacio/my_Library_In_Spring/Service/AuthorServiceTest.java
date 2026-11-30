@@ -4,9 +4,11 @@ import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Author;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.ConflictException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotAuthorAvailableException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryAuthor;
+import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,6 +25,9 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AuthorServiceTest {
+
+    @Mock
+    private RepositoryBook repoBook;
 
     @Mock
     private RepositoryAuthor repo;
@@ -282,5 +287,17 @@ class AuthorServiceTest {
         assertThatThrownBy(() -> underTest.deleteAuthorById(id))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("Book not with id: " + id + " not deleted");
+    }
+
+    // AuthorServiceTest
+    @Test
+    void deleteAuthorById_shouldThrowConflict_whenAuthorHasBooks() {
+        when(repoBook.existsByAuthorId(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> underTest.deleteAuthorById(1L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("has associated books");
+
+        verify(repo, never()).delete(any());
     }
 }
