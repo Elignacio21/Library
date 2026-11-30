@@ -24,7 +24,7 @@ public class CustomerUserDetails implements UserDetails {
      * @param user The User entity from which to extract details.
      */
     public CustomerUserDetails(User user){
-        this.username = user.getEmail();
+        this.username = user.getName();
         this.password = user.getPassword();
         this.roles = user.getRoles();
     }

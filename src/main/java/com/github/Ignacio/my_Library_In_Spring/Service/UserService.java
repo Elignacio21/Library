@@ -4,6 +4,7 @@ import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserPublicResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.ConflictException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.UserServiceInterface;
@@ -84,6 +85,8 @@ public class UserService implements UserServiceInterface {
      */
     @Override
     public UserPublicResponse post(UserRequest input) {
+        ensureUsernameIsFree(input.getUsername(), null);
+
         logger.info("Creating new user with username '{}'", input.getUsername());
 
         User user = new User();
@@ -152,6 +155,7 @@ public class UserService implements UserServiceInterface {
      */
     @Override
     public UserPublicResponse putUserById(Long id, UserRequest update) {
+        ensureUsernameIsFree(update.getUsername(), id);
         logger.info("Updating user with ID {}", id);
 
         User user = repositoryUser.findById(id).orElseThrow(() -> {
@@ -180,6 +184,7 @@ public class UserService implements UserServiceInterface {
         switch (key) {
             case "username":
                 if (value instanceof String && !((String) value).isBlank()) {
+                    ensureUsernameIsFree((String) value, user.getId());
                     logger.debug("Patching username for user ID {}", user.getId());
                     user.setName((String) value);
                 }
@@ -264,5 +269,13 @@ public class UserService implements UserServiceInterface {
 
         logger.debug("Fetched {} non-penalized users", list.size());
         return list.stream().map(mapper::toUserPublicResponse).toList();
+    }
+
+    private void ensureUsernameIsFree(String username, Long currentUserId) {
+        repositoryUser.findUserByName(username).ifPresent(existing -> {
+            if (!existing.getId().equals(currentUserId)) {
+                throw new ConflictException("Username '" + username + "' is already in use");
+            }
+        });
     }
 }

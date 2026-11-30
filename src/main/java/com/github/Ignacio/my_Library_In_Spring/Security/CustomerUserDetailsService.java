@@ -29,7 +29,7 @@ public class CustomerUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = repositoryUser.findByEmail(username).orElseThrow(
-                () -> {return new NotFoundException("user not found with Username: "+username);
+                () -> {return new UsernameNotFoundException("user not found with Username: "+username);
         });
         return new CustomerUserDetails(user);
     }
