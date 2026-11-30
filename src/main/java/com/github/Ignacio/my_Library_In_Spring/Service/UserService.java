@@ -29,6 +29,9 @@ public class UserService implements UserServiceInterface {
     private static final Logger logger = LoggerFactory.getLogger(UserService.class);
 
     @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
     private RepositoryUser repositoryUser;
 
     @Autowired
@@ -93,7 +96,7 @@ public class UserService implements UserServiceInterface {
         user.setEmail(input.getUsername() + "@gmail.com");
         user.setName(input.getUsername());
 
-        String password = passwordEncoder().encode(input.getPassword());
+        String password = passwordEncoder.encode(input.getPassword());
         user.setPassword(password);
 
         String usernameLower = input.getUsername().toLowerCase(Locale.ROOT);
@@ -163,7 +166,7 @@ public class UserService implements UserServiceInterface {
             return new NotFoundException("User not exist with id " + id);
         });
 
-        user.setPassword(update.getPassword());
+        user.setPassword(passwordEncoder.encode(update.getPassword()));
         user.setName(update.getUsername());
         repositoryUser.save(user);
 
@@ -190,11 +193,10 @@ public class UserService implements UserServiceInterface {
                 }
                 break;
             case "password":
-                if (value instanceof String) {
-                    String password = (String) value;
+                if (value instanceof String password) {
                     if (password.length() >= 5) {
                         logger.debug("Patching password for user ID {}", user.getId());
-                        user.setPassword(password);
+                        user.setPassword(passwordEncoder.encode(password));
                     } else {
                         logger.warn("Password update rejected: too short for user ID {}", user.getId());
                         throw new IllegalArgumentException("Password must be at least 5 characters long");
