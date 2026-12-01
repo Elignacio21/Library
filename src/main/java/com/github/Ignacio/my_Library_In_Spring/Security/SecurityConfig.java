@@ -5,6 +5,7 @@ import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.AuthTokenFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -43,10 +44,22 @@ public class SecurityConfig {
      */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests((request)->
-                request
-                        .requestMatchers("/signing","/signup").permitAll()
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
+        http.authorizeHttpRequests(request -> request
+                // Public
+                .requestMatchers("/signing").permitAll()
+                .requestMatchers(HttpMethod.POST, "/users").permitAll()
+
+                // Any authenticated user: read the catalog
+                .requestMatchers(HttpMethod.GET, "/books/**", "/authors/**").authenticated()
+
+                // Admin only
+                .requestMatchers("/books/**", "/authors/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/users", "/users/isPenalized", "/users/isNotPenalized")
+                    .hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/users/*").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/users/penalize/*").hasRole("ADMIN")
+
+                // Everything else (loans, GET /users/{id}, ...)
                 .anyRequest().authenticated());
 
         http.csrf(AbstractHttpConfigurer::disable);
