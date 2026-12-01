@@ -28,8 +28,8 @@ public class JwtUtils {
 
     private final Logger logger = LoggerFactory.getLogger(JwtUtils.class);
 
-    @Value("${spring.app.password}")
-    private String password;
+    @Value("${app.jwt.secret}")
+    private String jwtSecret;
 
     @Value("${spring.app.timeDuring}")
     private int timeDuring;
@@ -114,9 +114,7 @@ public class JwtUtils {
      * @return the signing key
      */
     public Key key(){
-        logger.debug("Key Base64: {}", password);
-        logger.debug("Longitud Base64: {}", password.length());
-        byte[] keyBytes = Decoders.BASE64.decode(password);
+        byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
         return Keys.hmacShaKeyFor(keyBytes);
 
     }
