@@ -1,5 +1,6 @@
 package com.github.Ignacio.my_Library_In_Spring.DTOs.user;
 
+import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
@@ -23,5 +24,5 @@ public class UserResponse {
 
 
     @NotNull
-    private List<String> roles;
+    private List<Role> roles;
 }

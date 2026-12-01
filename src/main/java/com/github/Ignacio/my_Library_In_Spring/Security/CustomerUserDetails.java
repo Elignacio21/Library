@@ -1,5 +1,6 @@
 package com.github.Ignacio.my_Library_In_Spring.Security;
 
+import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -16,7 +17,7 @@ import java.util.stream.Collectors;
 public class CustomerUserDetails implements UserDetails {
     private final String username;
     private final String password;
-    private final List<String> roles;
+    private final List<Role> roles;
 
 
     /**
@@ -36,7 +37,7 @@ public class CustomerUserDetails implements UserDetails {
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return this.roles.stream()
-                .map(SimpleGrantedAuthority::new)
+                .map(role -> new SimpleGrantedAuthority(role.name()))
                 .collect(Collectors.toList());
     }
 

@@ -2,6 +2,7 @@ package com.github.Ignacio.my_Library_In_Spring.Controllers;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserResponse;
+import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.JwtUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +21,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+
+import static java.util.stream.Collectors.toList;
 
 /**
  * Controller responsible for handling authentication requests.
@@ -62,8 +65,10 @@ public class AuthController {
 
         UserDetails details = (UserDetails) authentication.getPrincipal();
         String token = utils.generateTokenByName(details);
-        List<String> roles = details.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority).toList();
+        List<Role> roles = details.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .map(Role::valueOf)
+                .toList();
         logger.debug("Generated JWT token for user '{}', with roles: {}", details.getUsername(), roles);
         UserResponse response = UserResponse.builder().username(details.getUsername())
                 .token(token)
