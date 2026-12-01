@@ -1,6 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Service;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
+import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
@@ -41,9 +42,9 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) throws Exception {
 
         if (repositoryUser.findUserByName("admin").isEmpty()) {
-            List<String> rol = new ArrayList<>();
-            rol.add("ADMIN");
-            rol.add("USER");
+            List<Role> rol = new ArrayList<>();
+            rol.add(Role.ROLE_ADMIN);
+            rol.add(Role.ROLE_USER);
             User admin = User.builder()
                     .name("admin")
                     .password(passwordEncoder.encode("admin123"))

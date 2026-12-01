@@ -3,6 +3,7 @@ package com.github.Ignacio.my_Library_In_Spring.Service;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserPublicResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
+import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.ConflictException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
@@ -100,9 +101,9 @@ public class UserService implements UserServiceInterface {
         user.setPassword(password);
 
         String usernameLower = input.getUsername().toLowerCase(Locale.ROOT);
-        List<String> assignedRoles;
+        List<Role> assignedRoles;
 
-        assignedRoles = List.of("ROLE_USER");
+        assignedRoles = List.of(Role.ROLE_USER);
 
         user.setRoles(assignedRoles);
         user.setPenalized(false);

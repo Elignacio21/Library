@@ -1,5 +1,6 @@
 package com.github.Ignacio.my_Library_In_Spring.DTOs.user;
 
+import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
@@ -16,7 +17,7 @@ import java.util.List;
 public class UserPublicResponse {
     private Long id;
     private String username;
-    private List<String> roles;
+    private List<Role> roles;
     private boolean isPenalized;
     private LocalDateTime penalityDate;
 }
