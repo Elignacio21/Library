@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -223,6 +224,20 @@ public class GlobalExceptionHandler {
                 .code(HttpStatus.CONFLICT.value())
                 .type("CONFLICT")
                 .message(ex.getMessage())
+                .path(request.getRequestURI())
+                .time(LocalDateTime.now())
+                .build();
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(result);
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ApiError> optimisticLockingFailure(
+            ObjectOptimisticLockingFailureException ex, HttpServletRequest request) {
+        ApiError result = ApiError.builder()
+                .code(HttpStatus.CONFLICT.value())
+                .type("CONFLICT")
+                .message("The book was modified by another request. Please retry.")
                 .path(request.getRequestURI())
                 .time(LocalDateTime.now())
                 .build();
