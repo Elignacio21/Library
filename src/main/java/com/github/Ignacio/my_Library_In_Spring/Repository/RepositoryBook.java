@@ -22,8 +22,7 @@ public interface RepositoryBook extends JpaRepository<Book,Long> {
      */
     @Query("SELECT b FROM Book b WHERE b.availableCopies > 0")
     List<Book> findBookIsAvailable();
-
-
+    
     /**
      * Custom query to find books that are not available.
      * @return A list of books that are not available.
