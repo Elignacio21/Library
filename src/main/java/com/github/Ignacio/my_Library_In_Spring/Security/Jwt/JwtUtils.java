@@ -31,8 +31,8 @@ public class JwtUtils {
     @Value("${app.jwt.secret}")
     private String jwtSecret;
 
-    @Value("${spring.app.timeDuring}")
-    private int timeDuring;
+    @Value("${app.jwt.expiration-ms:3600000}")
+    private long jwtExpirationMs;
 
 
     /**
@@ -60,9 +60,9 @@ public class JwtUtils {
         Date now = new Date();
         String token = Jwts.builder()
                 .subject(userDetails.getUsername())
-                .expiration(new Date(now.getTime() + timeDuring))
-                .signWith(key())
                 .issuedAt(now)
+                .expiration(new Date(now.getTime() + jwtExpirationMs))
+                .signWith(key())
                 .compact();
         logger.info("JWT token generated for user: {}", userDetails.getUsername());
         return token;

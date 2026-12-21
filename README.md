@@ -84,6 +84,11 @@ curl -X POST localhost:8081/signing -H "Content-Type: application/json" \
 > in the Git history, so on any instance that was already deployed you must
 > change it (for example with `PATCH /users/{id}`) or delete that account.
 
+> **Token lifetime property renamed:** `spring.app.timeDuring` is now
+> `app.jwt.expiration-ms` and defaults to 1 hour instead of about 14 days.
+> The old name is ignored (no error is raised), so update any deployment that
+> still overrides `SPRING_APP_TIMEDURING`.
+
 ### Build and run the packaged JAR
 
 ```bash
@@ -108,7 +113,7 @@ never need to be written in the file.
 | `spring.datasource.url` (`SPRING_DATASOURCE_URL`) | JDBC URL of the database      | `jdbc:mysql://localhost:3306/library?useSSL=false&serverTimezone=UTC` |
 | `server.port` (`SERVER_PORT`) | HTTP port                                         | `8081`                                    |
 | `spring.app.password` (`SPRING_APP_PASSWORD`) | JWT signing secret, **Base64** encoded | development value in the file |
-| `spring.app.timeDuring` (`SPRING_APP_TIMEDURING`) | Token lifetime in milliseconds    | `1231231111` (about 14 days)              |
+| `app.jwt.expiration-ms` (`APP_JWT_EXPIRATION_MS`) | Token lifetime in milliseconds (read as a `long`) | `3600000` (1 hour) |
 | `spring.jpa.hibernate.ddl-auto` | Schema management                               | `update`                                  |
 
 The three `ADMIN_*` variables are mapped in `application.properties`:
@@ -117,6 +122,13 @@ The three `ADMIN_*` variables are mapped in `application.properties`:
 app.admin.username=${ADMIN_USERNAME:}
 app.admin.email=${ADMIN_EMAIL:}
 app.admin.password=${ADMIN_PASSWORD:}
+```
+
+The token lifetime is configured like this (value in milliseconds):
+
+```properties
+# 1 hour. Use a short value: a stolen token is only useful until it expires.
+app.jwt.expiration-ms=3600000
 ```
 
 In any shared or production environment, replace the JWT secret with your own
@@ -162,7 +174,9 @@ Authorization: Bearer <your-jwt-token>
 ```
 
 Passwords are stored as BCrypt hashes. Tokens are signed with the configured
-secret and expire after `spring.app.timeDuring` milliseconds.
+secret and expire after `app.jwt.expiration-ms` milliseconds (**1 hour** by
+default). Once a token expires the API answers `401` and the client must log in
+again with `POST /signing`.
 
 **Authorization today:** the roles are `ADMIN` and `USER`, and routes under
 `/admin/**` are reserved for `ADMIN`, but no endpoint lives there yet. Any
@@ -380,10 +394,23 @@ field:
 }
 ```
 
+A missing, invalid or expired token (`401`) uses the same format:
+
+```json
+{
+  "code": 401,
+  "type": "UNAUTHORIZED",
+  "message": "Missing, invalid or expired token",
+  "path": "/books",
+  "time": "2026-12-21T10:15:30.123456",
+  "details": null
+}
+```
+
 | Status | When |
 |--------|------|
 | `400`  | Invalid request body (see `details`); invalid loan (quantity lower than 1, not enough copies, loan already returned); path parameter of the wrong type (for example an unknown genre, which lists the valid values) |
-| `401`  | Missing, invalid or expired token. This response has its own shape: `{"Status", "Error", "message", "path"}` |
+| `401`  | Missing, invalid or expired token. Uses the same `ApiError` format as the other errors |
 | `403`  | The user is not allowed to do that, for example a penalized user trying to borrow a book |
 | `404`  | The resource does not exist, or a list endpoint has no results (empty lists are reported as `404`, not `204`) |
 
@@ -434,11 +461,14 @@ it was returned.
 ./mvnw test -Dtest=BookServiceTest            # one class
 ./mvnw test -Dtest=BookServiceTest#putBookById  # one test
 ./mvnw test -Dtest=DataInitializerTest        # administrator creation, with and without the ADMIN_* variables
+./mvnw test -Dtest=JwtUtilsTest               # token lifetime: expired tokens are rejected, exp - iat matches the configuration
 ./mvnw test-compile                           # compile only, lists all errors
 ```
 
 The service tests (`BookServiceTest`, `AuthorServiceTest`, `DataInitializerTest`)
-use Mockito and need neither Spring nor a database.
+use Mockito and need neither Spring nor a database. `JwtUtilsTest` builds
+`JwtUtils` by hand (no Mockito) and needs neither the Spring context nor a
+database.
 `MyLibraryInSpringApplicationTests` starts the whole application, so it needs
 MySQL running and the `DB_USER` and `DB_PASS` variables set.
 
@@ -476,6 +506,8 @@ through `GlobalExceptionHandler`.
 - **Login uses the email:** the `username` field of `POST /signing` is matched
   against the email, which is generated as `<username>@gmail.com` for users
   created through the API.
+- **No refresh tokens:** tokens last 1 hour by default and cannot be renewed;
+  the client has to log in again when one expires.
 - **Availability lists:** `/books/isAvailable` and `/books/isNotAvailable` may
   not reflect the current stock. Use the `availableCopies` and `available`
   fields of the book instead.
