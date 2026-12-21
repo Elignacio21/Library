@@ -1,61 +1,69 @@
 package com.github.Ignacio.my_Library_In_Spring.Service;
 
-import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
-import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+
 /**
- * DataInitializer is a component that runs on application startup to initialize
- * default data in the database, such as creating an administrator user if it
- * does not already exist.
+ * Creates the administrator on startup, but only if ADMIN_USERNAME,
+ * ADMIN_EMAIL and ADMIN_PASSWORD are all defined. Otherwise the application
+ * starts without an administrator.
  */
+@Slf4j
 @Component
 public class DataInitializer implements CommandLineRunner {
 
-    @Autowired
-    private RepositoryUser repositoryUser;
+    private final RepositoryUser repositoryUser;
+    private final PasswordEncoder passwordEncoder;
+    private final String adminUsername;
+    private final String adminEmail;
+    private final String adminPassword;
 
-    @Autowired
-    private RepositoryBook repositoryBook;
+    public DataInitializer(RepositoryUser repositoryUser,
+                           PasswordEncoder passwordEncoder,
+                           @Value("${app.admin.username:}") String adminUsername,
+                           @Value("${app.admin.email:}") String adminEmail,
+                           @Value("${app.admin.password:}") String adminPassword) {
+        this.repositoryUser = repositoryUser;
+        this.passwordEncoder = passwordEncoder;
+        this.adminUsername = adminUsername;
+        this.adminEmail = adminEmail;
+        this.adminPassword = adminPassword;
+    }
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    /**
-     * This method is executed on application startup. It checks if an
-     * administrator user exists in the database, and if not, it creates one
-     * with predefined credentials.
-     *
-     * @param args command line arguments
-     * @throws Exception if an error occurs during execution
-     */
     @Override
-    public void run(String... args) throws Exception {
-
-        if (repositoryUser.findUserByName("admin").isEmpty()) {
-            List<Role> rol = new ArrayList<>();
-            rol.add(Role.ROLE_ADMIN);
-            rol.add(Role.ROLE_USER);
-            User admin = User.builder()
-                    .name("admin")
-                    .password(passwordEncoder.encode("admin123"))
-                    .roles(rol)
-                    .email("admin@library.com")
-                    .isPenalized(false)
-                    .build();
-            repositoryUser.save(admin);
-            System.out.println("--> Administrator user successfully created.");
+    public void run(String... args) {
+        if (adminUsername.isBlank() || adminEmail.isBlank() || adminPassword.isBlank()) {
+            log.info("ADMIN_USERNAME, ADMIN_EMAIL and ADMIN_PASSWORD are not all defined: "
+                    + "no administrator will be created.");
+            return;
         }
 
+        if (repositoryUser.findUserByName(adminUsername).isPresent()) {
+            log.info("Administrator '{}' already exists, nothing to do.", adminUsername);
+            return;
+        }
 
+        List<Role> roles = new ArrayList<>();
+        roles.add(Role.ROLE_ADMIN);
+        roles.add(Role.ROLE_USER);
+
+        User admin = User.builder()
+                .name(adminUsername)
+                .password(passwordEncoder.encode(adminPassword))
+                .roles(roles)
+                .email(adminEmail)
+                .isPenalized(false)
+                .build();
+        repositoryUser.save(admin);
+        log.info("Administrator '{}' successfully created.", adminUsername);
     }
 }
