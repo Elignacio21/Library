@@ -39,31 +39,50 @@ mysql -u <user> -p -e "CREATE DATABASE library;"
 export DB_USER=<mysql-user>
 export DB_PASS=<mysql-password>
 
-# 3. Start the application (listens on http://localhost:8081)
+# 3. (Optional) Administrator account, as environment variables
+export ADMIN_USERNAME=<admin-name>
+export ADMIN_EMAIL=<admin-email>
+export ADMIN_PASSWORD=<a-long-unique-password>
+
+# 4. Start the application (listens on http://localhost:8081)
 ./mvnw spring-boot:run
 ```
 
 On Windows (PowerShell) use `$env:DB_USER="<mysql-user>"` and `mvnw.cmd`.
 
-On the first start Hibernate creates the tables (`spring.jpa.hibernate.ddl-auto=update`)
-and `DataInitializer` creates an administrator if it does not exist:
+On the first start Hibernate creates the tables (`spring.jpa.hibernate.ddl-auto=update`).
 
-| Field    | Value               |
-|----------|---------------------|
-| Name     | `admin`             |
-| Email    | `admin@library.com` |
-| Password | `admin123`          |
-| Roles    | `ADMIN`, `USER`     |
+### Administrator account
 
-Change that password in any shared environment.
+The application does **not** ship with any default administrator or password.
+`DataInitializer` creates one on startup **only if all three** of these
+environment variables are defined:
+
+| Variable         | Description                              |
+|------------------|------------------------------------------|
+| `ADMIN_USERNAME` | Name of the administrator                |
+| `ADMIN_EMAIL`    | Email of the administrator (used to log in) |
+| `ADMIN_PASSWORD` | Password of the administrator (stored as a BCrypt hash) |
+
+- If any of them is missing or blank, the application starts normally without
+  creating an administrator and logs an info message.
+- If a user with that name already exists, nothing is changed.
+- The administrator receives the roles `ADMIN` and `USER`.
+
+Use a long, unique password and never commit it to Git.
 
 Verify that it works by logging in (see [Authentication](#authentication)):
 
 ```bash
 curl -X POST localhost:8081/signing -H "Content-Type: application/json" \
-  -d '{"username":"admin@library.com","password":"admin123"}'
-# {"username":"admin@library.com","token":"eyJ...","roles":["ADMIN","USER"]}
+  -d "{\"username\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
+# {"username":"<admin-email>","token":"eyJ...","roles":["ADMIN","USER"]}
 ```
+
+> **Upgrading from an older version:** previous versions created an
+> administrator with a fixed, publicly known password. That password is still
+> in the Git history, so on any instance that was already deployed you must
+> change it (for example with `PATCH /users/{id}`) or delete that account.
 
 ### Build and run the packaged JAR
 
@@ -83,11 +102,22 @@ never need to be written in the file.
 |----------------------------|------------------------------------------------------|-------------------------------------------|
 | `DB_USER`                  | MySQL user (**required**)                            | none                                      |
 | `DB_PASS`                  | MySQL password (**required**)                        | none                                      |
+| `ADMIN_USERNAME`           | Name of the administrator to create (optional, see [Administrator account](#administrator-account)) | none (no administrator is created) |
+| `ADMIN_EMAIL`              | Email of the administrator to create (optional)      | none                                      |
+| `ADMIN_PASSWORD`           | Password of the administrator to create (optional)   | none                                      |
 | `spring.datasource.url` (`SPRING_DATASOURCE_URL`) | JDBC URL of the database      | `jdbc:mysql://localhost:3306/library?useSSL=false&serverTimezone=UTC` |
 | `server.port` (`SERVER_PORT`) | HTTP port                                         | `8081`                                    |
 | `spring.app.password` (`SPRING_APP_PASSWORD`) | JWT signing secret, **Base64** encoded | development value in the file |
 | `spring.app.timeDuring` (`SPRING_APP_TIMEDURING`) | Token lifetime in milliseconds    | `1231231111` (about 14 days)              |
 | `spring.jpa.hibernate.ddl-auto` | Schema management                               | `update`                                  |
+
+The three `ADMIN_*` variables are mapped in `application.properties`:
+
+```properties
+app.admin.username=${ADMIN_USERNAME:}
+app.admin.email=${ADMIN_EMAIL:}
+app.admin.password=${ADMIN_PASSWORD:}
+```
 
 In any shared or production environment, replace the JWT secret with your own
 random value of at least 32 bytes:
@@ -105,8 +135,8 @@ header.
 
 ```json
 {
-  "username": "admin@library.com",
-  "password": "admin123"
+  "username": "<admin-email>",
+  "password": "<admin-password>"
 }
 ```
 
@@ -114,7 +144,7 @@ Response:
 
 ```json
 {
-  "username": "admin@library.com",
+  "username": "<admin-email>",
   "token": "eyJhbGciOiJIUzUxMiJ9...",
   "roles": ["ADMIN", "USER"]
 }
@@ -140,13 +170,15 @@ authenticated user can call every endpoint listed below.
 
 ## Try the API by hand
 
-With the server running, in another terminal (the ids are the ones returned by
-each response; the administrator already uses user id 1):
+With the server running and an administrator created (see
+[Administrator account](#administrator-account)), in another terminal (the ids
+are the ones returned by each response; the administrator is the first user, so
+it uses user id 1):
 
 ```bash
 # 1. Log in and keep the token
 curl -X POST localhost:8081/signing -H "Content-Type: application/json" \
-  -d '{"username":"admin@library.com","password":"admin123"}'
+  -d "{\"username\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
 export TOKEN=<paste the token here>
 
 # 2. Create an author (will be author 1)
@@ -401,13 +433,14 @@ it was returned.
 ./mvnw test                                   # whole suite
 ./mvnw test -Dtest=BookServiceTest            # one class
 ./mvnw test -Dtest=BookServiceTest#putBookById  # one test
+./mvnw test -Dtest=DataInitializerTest        # administrator creation, with and without the ADMIN_* variables
 ./mvnw test-compile                           # compile only, lists all errors
 ```
 
-The service tests (`BookServiceTest`, `AuthorServiceTest`) use Mockito and need
-neither Spring nor a database. `MyLibraryInSpringApplicationTests` starts the
-whole application, so it needs MySQL running and the `DB_USER` and `DB_PASS`
-variables set.
+The service tests (`BookServiceTest`, `AuthorServiceTest`, `DataInitializerTest`)
+use Mockito and need neither Spring nor a database.
+`MyLibraryInSpringApplicationTests` starts the whole application, so it needs
+MySQL running and the `DB_USER` and `DB_PASS` variables set.
 
 ## Documentation
 
