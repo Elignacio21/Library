@@ -24,7 +24,7 @@ class JwtUtilsTest {
     private JwtUtils buildJwtUtils(long expirationMs) {
         JwtUtils utils = new JwtUtils();
         ReflectionTestUtils.setField(utils, "jwtSecret", SECRET);
-        ReflectionTestUtils.setField(utils, "jwtExpirationMs", 60_000L);
+        ReflectionTestUtils.setField(utils, "jwtExpirationMs", expirationMs);
         return utils;
     }
 

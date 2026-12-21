@@ -48,7 +48,7 @@ class TokenNotLoggedTest {
 
         jwtUtils = new JwtUtils();
         ReflectionTestUtils.setField(jwtUtils, "jwtSecret", JWT_SECRET);
-        ReflectionTestUtils.setField(jwtUtils, "timeDuring", 60_000);
+        ReflectionTestUtils.setField(jwtUtils, "jwtExpirationMs", 60_000L);
         SecurityContextHolder.clearContext();
     }
 
