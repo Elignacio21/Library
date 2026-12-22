@@ -1,6 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring;
 
 import com.github.Ignacio.my_Library_In_Spring.Controllers.AuthController;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.LoginRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserResponse;
 import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.AuthTokenFilter;
@@ -86,13 +87,11 @@ class TokenNotLoggedTest {
         ReflectionTestUtils.setField(controller, "manager", authenticationManager);
         ReflectionTestUtils.setField(controller, "utils", jwtUtils);
 
-        var response = controller.singIn(UserRequest.builder()
-                .username(USERNAME)
-                .password(PASSWORD)
-                .build());
+        var response = controller.singIn(new LoginRequest(USERNAME, PASSWORD));
 
         assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
-        String token = ((UserResponse) response.getBody()).getToken();
+        String token = response.getBody().getToken();
+
         assertThat(token).isNotBlank();
         assertThat(output.toString()).doesNotContain(token);
     }
