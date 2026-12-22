@@ -1,9 +1,11 @@
 package com.github.Ignacio.my_Library_In_Spring.Controllers;
 
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.LoginRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserResponse;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.JwtUtils;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,20 +47,11 @@ public class AuthController {
      * @return ResponseEntity containing the authentication response or error message
      */
     @PostMapping("/signing")
-    public ResponseEntity<?> singIn(@RequestBody UserRequest request){
+    public ResponseEntity<UserResponse> singIn(@RequestBody @Valid LoginRequest request){
         logger.info("Authentication attempt for user: {}", request.getUsername());
 
-        Authentication authentication ;
-
-        try{
-           authentication = manager.authenticate( new UsernamePasswordAuthenticationToken(
-                   request.getUsername()
-                   ,request.getPassword()));
-        }catch (AuthenticationException e){
-            logger.warn("Authentication failed for user: {}", request.getUsername());
-
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
-        }
+        Authentication authentication = manager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
         logger.info("User '{}' authenticated successfully", request.getUsername());
@@ -70,11 +63,12 @@ public class AuthController {
                 .map(Role::valueOf)
                 .toList();
         logger.debug("Generated JWT token for user '{}', with roles: {}", details.getUsername(), roles);
-        UserResponse response = UserResponse.builder().username(details.getUsername())
+
+        UserResponse response = UserResponse.builder()
+                .username(details.getUsername())
                 .token(token)
                 .roles(roles)
                 .build();
-        logger.info("Authentication response prepared successfully for user '{}'", details.getUsername());
 
         return ResponseEntity.ok(response);
     }
