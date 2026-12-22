@@ -1,7 +1,6 @@
 package com.github.Ignacio.my_Library_In_Spring.Controllers;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.LoginRequest;
-import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserResponse;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.JwtUtils;
@@ -9,7 +8,6 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -43,18 +41,18 @@ public class AuthController {
     /**
      * Handles user sign-in requests.
      *
-     * @param request the user authentication request containing username and password
+     * @param request the user authentication request containing email and password
      * @return ResponseEntity containing the authentication response or error message
      */
     @PostMapping("/signing")
     public ResponseEntity<UserResponse> singIn(@RequestBody @Valid LoginRequest request){
-        logger.info("Authentication attempt for user: {}", request.getUsername());
+        logger.info("Authentication attempt for email: {}", request.getEmail());
 
         Authentication authentication = manager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
+                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
-        logger.info("User '{}' authenticated successfully", request.getUsername());
+        logger.info("Email '{}' authenticated successfully", request.getEmail());
 
         UserDetails details = (UserDetails) authentication.getPrincipal();
         String token = utils.generateTokenByName(details);
