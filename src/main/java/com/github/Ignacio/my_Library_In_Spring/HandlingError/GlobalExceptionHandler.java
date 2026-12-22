@@ -1,12 +1,13 @@
 package com.github.Ignacio.my_Library_In_Spring.HandlingError;
 
-import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.*;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.model.ApiError;
 
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.model.ValidationDetail;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.security.core.AuthenticationException;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -26,6 +28,9 @@ import java.util.List;
  */
 @ControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
 
     /**
      * Handles NotFoundException and returns a structured API error response.
@@ -58,25 +63,25 @@ public class GlobalExceptionHandler {
     public ResponseEntity<?> methodArgumentNotValidException(MethodArgumentNotValidException ex
             , WebRequest request){
 
-            List<ValidationDetail> details = ex.getBindingResult()
-                    .getFieldErrors()
-                    .stream()
-                    .map(detail -> new ValidationDetail(detail.getField(), detail.getCode(), detail.getDefaultMessage()))
-                    .toList();
+        List<ValidationDetail> details = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(detail -> new ValidationDetail(detail.getField(), detail.getCode(), detail.getDefaultMessage()))
+                .toList();
 
-            String uri = request.getDescription(true)
-                    .replace("uri?","");
+        String uri = request.getDescription(false)
+                .replace("uri=", "");
 
-            ApiError result = ApiError.builder()
-                    .code(HttpStatus.BAD_REQUEST.value())
-                    .type("BAD_REQUEST")
-                    .message(ex.getMessage())
-                    .path(uri)
-                    .time(LocalDateTime.now())
-                    .details(details)
-                    .build();
+        ApiError result = ApiError.builder()
+                .code(HttpStatus.BAD_REQUEST.value())
+                .type("BAD_REQUEST")
+                .message(ex.getMessage())
+                .path(uri)
+                .time(LocalDateTime.now())
+                .details(details)
+                .build();
 
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);
     }
 
     /**
@@ -243,5 +248,22 @@ public class GlobalExceptionHandler {
                 .build();
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(result);
+    }
+
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiError> authenticationException(
+            AuthenticationException ex, HttpServletRequest request) {
+        logger.warn("Authentication failed on {}: {}", request.getRequestURI(), ex.getMessage());
+
+        ApiError result = ApiError.builder()
+                .code(HttpStatus.UNAUTHORIZED.value())
+                .type("UNAUTHORIZED")
+                .message("Invalid credentials")
+                .path(request.getRequestURI())
+                .time(LocalDateTime.now())
+                .build();
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(result);
     }
 }
