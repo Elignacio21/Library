@@ -25,7 +25,7 @@ public class CustomerUserDetails implements UserDetails {
      * @param user The User entity from which to extract details.
      */
     public CustomerUserDetails(User user){
-        this.username = user.getName();
+        this.username = user.getEmail();
         this.password = user.getPassword();
         this.roles = user.getRoles();
     }
@@ -51,8 +51,8 @@ public class CustomerUserDetails implements UserDetails {
     }
 
     /**
-     * Retrieves the username of the user.
-     * @return The user's username.
+     * Retrieves the email used as the user's authentication identifier.
+     * @return The user's email.
      */
     @Override
     public String getUsername() {

@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -229,6 +230,20 @@ public class GlobalExceptionHandler {
                 .code(HttpStatus.CONFLICT.value())
                 .type("CONFLICT")
                 .message(ex.getMessage())
+                .path(request.getRequestURI())
+                .time(LocalDateTime.now())
+                .build();
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(result);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> dataIntegrityViolationException(
+            DataIntegrityViolationException ex, HttpServletRequest request) {
+        ApiError result = ApiError.builder()
+                .code(HttpStatus.CONFLICT.value())
+                .type("CONFLICT")
+                .message("A database integrity constraint was violated")
                 .path(request.getRequestURI())
                 .time(LocalDateTime.now())
                 .build();

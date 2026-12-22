@@ -81,6 +81,7 @@ class UserServiceTest {
 
         request = UserRequest.builder()
                 .username("agustin")
+                .email("agustin@example.com")
                 .password("secret123")
                 .build();
     }
@@ -166,6 +167,7 @@ class UserServiceTest {
     void post() {
         //given
         when(repositoryUser.findUserByName(request.getUsername())).thenReturn(Optional.empty());
+        when(repositoryUser.findByEmail(request.getEmail())).thenReturn(Optional.empty());
         when(passwordEncoder.encode(request.getPassword())).thenReturn("hashedSecret123");
         when(repositoryUser.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(mapper.toUserPublicResponse(any(User.class))).thenReturn(publicResponse);
@@ -175,13 +177,14 @@ class UserServiceTest {
 
         //then
         verify(repositoryUser).findUserByName("agustin");
+        verify(repositoryUser).findByEmail("agustin@example.com");
         verify(passwordEncoder).encode("secret123");
         verify(repositoryUser).save(captor.capture());
         verify(mapper).toUserPublicResponse(any(User.class));
 
         User savedUser = captor.getValue();
         assertEquals("agustin", savedUser.getName());
-        assertEquals("agustin@gmail.com", savedUser.getEmail());
+        assertEquals("agustin@example.com", savedUser.getEmail());
         assertEquals("hashedSecret123", savedUser.getPassword());
         assertEquals(List.of(Role.ROLE_USER), savedUser.getRoles());
         assertFalse(savedUser.isPenalized());
@@ -198,6 +201,18 @@ class UserServiceTest {
         assertThatThrownBy(() -> underTest.post(request))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("Username 'agustin' is already in use");
+        verify(passwordEncoder, never()).encode(any());
+        verify(repositoryUser, never()).save(any());
+    }
+
+    @Test
+    void post_shouldThrowException_whenEmailAlreadyExists() {
+        when(repositoryUser.findUserByName(request.getUsername())).thenReturn(Optional.empty());
+        when(repositoryUser.findByEmail(request.getEmail())).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> underTest.post(request))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Email 'agustin@example.com' is already in use");
         verify(passwordEncoder, never()).encode(any());
         verify(repositoryUser, never()).save(any());
     }
@@ -236,10 +251,12 @@ class UserServiceTest {
         //given
         UserRequest updateRequest = UserRequest.builder()
                 .username("agustin_updated")
+                .email("agustin_updated@example.com")
                 .password("newPassword123")
                 .build();
 
         when(repositoryUser.findUserByName("agustin_updated")).thenReturn(Optional.empty());
+        when(repositoryUser.findByEmail("agustin_updated@example.com")).thenReturn(Optional.empty());
         when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
         when(passwordEncoder.encode("newPassword123")).thenReturn("encodedNewPassword123");
         when(repositoryUser.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -250,6 +267,7 @@ class UserServiceTest {
 
         //then
         verify(repositoryUser).findUserByName("agustin_updated");
+        verify(repositoryUser).findByEmail("agustin_updated@example.com");
         verify(repositoryUser).findById(1L);
         verify(passwordEncoder).encode("newPassword123");
         verify(repositoryUser).save(captor.capture());
@@ -257,6 +275,7 @@ class UserServiceTest {
 
         User updatedUser = captor.getValue();
         assertEquals("agustin_updated", updatedUser.getName());
+        assertEquals("agustin_updated@example.com", updatedUser.getEmail());
         assertEquals("encodedNewPassword123", updatedUser.getPassword());
         assertNotNull(result);
     }
@@ -271,6 +290,7 @@ class UserServiceTest {
 
         UserRequest updateRequest = UserRequest.builder()
                 .username("takenName")
+                .email("taken@example.com")
                 .password("newPassword123")
                 .build();
 
@@ -288,6 +308,7 @@ class UserServiceTest {
     void putUserById_shouldReturnException_whenUserIdNotExist() {
         //given
         when(repositoryUser.findUserByName(request.getUsername())).thenReturn(Optional.empty());
+        when(repositoryUser.findByEmail(request.getEmail())).thenReturn(Optional.empty());
         when(repositoryUser.findById(1L)).thenReturn(Optional.empty());
 
         //when + then

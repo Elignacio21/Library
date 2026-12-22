@@ -13,8 +13,9 @@ JUnit 5 + Mockito · Maven (wrapper included)
   requires that token (stateless sessions).
 - **Books and authors:** full CRUD. Every book belongs to one author and has a
   genre from a fixed catalog (the `Genre` enum) and a stock of copies.
-- **Users:** registered with a username and a password (stored as a BCrypt
-  hash). A user can be penalized, which prevents borrowing books.
+- **Users:** registered with a username, a unique email address and a password
+  (stored as a BCrypt hash). The email is used to log in. A user can be
+  penalized, which prevents borrowing books.
 - **Loans:** a user borrows copies of a book. The loan decreases the available
   copies and returning it gives them back. Several loans can be created, or
   returned, in a single request.
@@ -75,7 +76,7 @@ Verify that it works by logging in (see [Authentication](#authentication)):
 
 ```bash
 curl -X POST localhost:8081/signing -H "Content-Type: application/json" \
-  -d "{\"username\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
+  -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
 # {"username":"<admin-email>","token":"eyJ...","roles":["ADMIN","USER"]}
 ```
 
@@ -147,7 +148,7 @@ header.
 
 ```json
 {
-  "username": "<admin-email>",
+  "email": "<admin-email>",
   "password": "<admin-password>"
 }
 ```
@@ -162,10 +163,9 @@ Response:
 }
 ```
 
-> The `username` field of the login request is matched against the user's
-> **email**. Users created through `POST /users` get the generated email
-> `<username>@gmail.com`, so a user created as `leo` logs in with
-> `leo@gmail.com`.
+> Login accepts the user's unique **email** as its single identifier. When
+> registering with `POST /users`, provide both a display `username` and the
+> real `email`; the server does not generate an email address.
 
 Send the token on every request:
 
@@ -192,7 +192,7 @@ it uses user id 1):
 ```bash
 # 1. Log in and keep the token
 curl -X POST localhost:8081/signing -H "Content-Type: application/json" \
-  -d "{\"username\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
+  -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
 export TOKEN=<paste the token here>
 
 # 2. Create an author (will be author 1)
@@ -208,7 +208,7 @@ curl -X POST localhost:8081/books \
 # 4. Create a user (the password needs 5+ characters)
 curl -X POST localhost:8081/users \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"username":"leo","password":"secret123"}'
+  -d '{"username":"leo","email":"leo@example.com","password":"secret123"}'
 
 # 5. Lend 2 copies of book 1 to user 2
 curl -X POST localhost:8081/loans \
@@ -264,7 +264,7 @@ all of them need the `Authorization: Bearer <token>` header.
 
 | Method | Path       | Description                                          |
 |--------|------------|------------------------------------------------------|
-| POST   | `/signing` | Log in. Body: `username`, `password` → `token`, `roles` |
+| POST   | `/signing` | Log in. Body: `email`, `password` → `token`, `roles` |
 
 ### Books
 
@@ -316,11 +316,22 @@ Example PATCH body:
 | GET    | `/users/{id}`             | Get a user by id |
 | GET    | `/users/isPenalized`      | List penalized users |
 | GET    | `/users/isNotPenalized`   | List users that are not penalized |
-| POST   | `/users`                  | Create a user. Body: `username`, `password` |
+| POST   | `/users`                  | Create a user. Body: `username`, `email`, `password` |
 | PUT    | `/users/{id}`             | Replace a user. Same body as `POST` |
 | PATCH  | `/users/{id}`             | Partial update. Body: `username` and/or `password` |
 | PATCH  | `/users/penalize/{id}`    | Penalize a user for 30 days |
 | DELETE | `/users/{id}`             | Delete a user |
+
+Registration requires a non-blank, valid email address. Email addresses must
+be unique; attempting to register an email already in use returns `409 Conflict`.
+
+```json
+{
+  "username": "leo",
+  "email": "leo@example.com",
+  "password": "secret123"
+}
+```
 
 User responses never include the password:
 
@@ -413,6 +424,7 @@ A missing, invalid or expired token (`401`) uses the same format:
 | `401`  | Missing, invalid or expired token. Uses the same `ApiError` format as the other errors |
 | `403`  | The user is not allowed to do that, for example a penalized user trying to borrow a book |
 | `404`  | The resource does not exist, or a list endpoint has no results (empty lists are reported as `404`, not `204`) |
+| `409`  | A registration uses an email address that is already in use |
 
 ## Business rules
 
@@ -420,8 +432,8 @@ A missing, invalid or expired token (`401`) uses the same format:
 - **Books:** `title` and `editorial` are required, `authorId` must belong to an
   existing author, `yearOfPublication` and `stock` must be positive, and
   `gender` must be one of the genres below.
-- **Users:** `username` is required and the password must have at least 5
-  characters. New users receive the `USER` role.
+- **Users:** `username` and a valid, unique `email` are required, and the
+  password must have at least 5 characters. New users receive the `USER` role.
 - **Loans:**
   - the quantity must be 1 or more and cannot exceed the available copies;
   - creating a loan subtracts the copies from the book, returning it adds them
@@ -503,9 +515,6 @@ through `GlobalExceptionHandler`.
 
 - **Roles are not enforced per endpoint yet:** any authenticated user can call
   every endpoint (see [Authentication](#authentication)).
-- **Login uses the email:** the `username` field of `POST /signing` is matched
-  against the email, which is generated as `<username>@gmail.com` for users
-  created through the API.
 - **No refresh tokens:** tokens last 1 hour by default and cannot be renewed;
   the client has to log in again when one expires.
 - **Availability lists:** `/books/isAvailable` and `/books/isNotAvailable` may

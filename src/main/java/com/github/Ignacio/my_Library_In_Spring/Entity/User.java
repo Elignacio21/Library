@@ -33,6 +33,7 @@ public class User {
 
     @NotBlank(message = "email not valid")
     @Email(message = "email structure not valid")
+    @Column(unique = true)
     private String email;
 
     @ElementCollection(fetch = FetchType.EAGER)

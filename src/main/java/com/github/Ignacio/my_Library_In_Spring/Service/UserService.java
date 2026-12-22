@@ -17,9 +17,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -90,20 +88,18 @@ public class UserService implements UserServiceInterface {
     @Override
     public UserPublicResponse post(UserRequest input) {
         ensureUsernameIsFree(input.getUsername(), null);
+        ensureEmailIsFree(input.getEmail(), null);
 
         logger.info("Creating new user with username '{}'", input.getUsername());
 
         User user = new User();
-        user.setEmail(input.getUsername() + "@gmail.com");
+        user.setEmail(input.getEmail());
         user.setName(input.getUsername());
 
         String password = passwordEncoder.encode(input.getPassword());
         user.setPassword(password);
 
-        String usernameLower = input.getUsername().toLowerCase(Locale.ROOT);
-        List<Role> assignedRoles;
-
-        assignedRoles = List.of(Role.ROLE_USER);
+        List<Role> assignedRoles = List.of(Role.ROLE_USER);
 
         user.setRoles(assignedRoles);
         user.setPenalized(false);
@@ -156,6 +152,7 @@ public class UserService implements UserServiceInterface {
     @Override
     public UserPublicResponse putUserById(Long id, UserRequest update) {
         ensureUsernameIsFree(update.getUsername(), id);
+        ensureEmailIsFree(update.getEmail(), id);
         logger.info("Updating user with ID {}", id);
 
         User user = repositoryUser.findById(id).orElseThrow(() -> {
@@ -165,6 +162,7 @@ public class UserService implements UserServiceInterface {
 
         user.setPassword(passwordEncoder.encode(update.getPassword()));
         user.setName(update.getUsername());
+        user.setEmail(update.getEmail());
         repositoryUser.save(user);
 
         logger.info("User with ID {} updated successfully", id);
@@ -274,6 +272,14 @@ public class UserService implements UserServiceInterface {
         repositoryUser.findUserByName(username).ifPresent(existing -> {
             if (!existing.getId().equals(currentUserId)) {
                 throw new ConflictException("Username '" + username + "' is already in use");
+            }
+        });
+    }
+
+    private void ensureEmailIsFree(String email, Long currentUserId) {
+        repositoryUser.findByEmail(email).ifPresent(existing -> {
+            if (!existing.getId().equals(currentUserId)) {
+                throw new ConflictException("Email '" + email + "' is already in use");
             }
         });
     }
