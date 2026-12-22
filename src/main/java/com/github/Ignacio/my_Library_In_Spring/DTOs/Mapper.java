@@ -132,6 +132,7 @@ public class Mapper {
     public User toUserEntity(UserRequest request){
         return  User.builder()
                 .name(request.getUsername())
+                .email(request.getEmail())
                 .password(request.getPassword())
                 .roles(new ArrayList<>()).build();
     }
