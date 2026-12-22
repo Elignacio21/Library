@@ -46,7 +46,6 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(request -> request
                 .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/favicon.ico").permitAll()
-                .requestMatchers("/signing").permitAll()
                 // Public
                 .requestMatchers("/signing").permitAll()
                 .requestMatchers(HttpMethod.POST, "/users").permitAll()
