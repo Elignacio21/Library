@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
  * Custom implementation of UserDetails to represent application users.
  */
 public class CustomerUserDetails implements UserDetails {
+    private final Long id;
     private final String username;
     private final String password;
     private final List<Role> roles;
@@ -25,9 +26,14 @@ public class CustomerUserDetails implements UserDetails {
      * @param user The User entity from which to extract details.
      */
     public CustomerUserDetails(User user){
+        this.id = user.getId();
         this.username = user.getEmail();
         this.password = user.getPassword();
         this.roles = user.getRoles();
+    }
+
+    public Long getId() {
+        return id;
     }
 
     /**

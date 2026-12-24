@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -56,6 +57,7 @@ public class UserController {
      * @return ResponseEntity containing the user details
      */
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id == authentication.principal.id")
     public ResponseEntity<?> getUser(@PathVariable Long id) {
         logger.info("Searching for user with ID: {}", id);
         UserPublicResponse user = service.getUserById(id);
@@ -111,6 +113,7 @@ public class UserController {
      * @return ResponseEntity containing the updated user details
      */
     @PatchMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id == authentication.principal.id")
     public ResponseEntity<?> patchUser(@PathVariable Long id,
                                        @RequestBody Map<String, Object> request,
                                        Authentication authentication) {
@@ -130,6 +133,7 @@ public class UserController {
      * @return ResponseEntity containing the updated user details
      */
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id == authentication.principal.id")
     public ResponseEntity<?> putUser(@PathVariable Long id, @RequestBody @Valid UserRequest request) {
         logger.info("Fully updating user ID: {}", id);
         UserPublicResponse user = service.putUserById(id, request);
