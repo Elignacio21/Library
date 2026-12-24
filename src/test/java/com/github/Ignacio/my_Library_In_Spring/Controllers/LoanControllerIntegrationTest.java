@@ -190,14 +190,14 @@ class LoanControllerIntegrationTest {
     }
 
     @Test
-    void returnsApiErrorWhenUserDoesNotExist() throws Exception {
+    void preventsUserFromRequestingAnotherUserIdEvenWhenItDoesNotExist() throws Exception {
         String token = tokenHelper.issueToken(Role.ROLE_USER, "not-found");
 
         mockMvc.perform(get("/users/987654321")
                         .header("Authorization", bearer(token)))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value(404))
-                .andExpect(jsonPath("$.type").value("NOT_FOUND"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(403))
+                .andExpect(jsonPath("$.type").value("FORBIDDEN"))
                 .andExpect(jsonPath("$.message").isNotEmpty())
                 .andExpect(jsonPath("$.path").value("/users/987654321"))
                 .andExpect(jsonPath("$.time").exists());
