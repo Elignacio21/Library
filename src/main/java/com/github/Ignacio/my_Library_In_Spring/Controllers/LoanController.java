@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -34,10 +35,11 @@ public class LoanController {
      * @throws IllegalAccessException if the loan cannot be created
      */
     @PostMapping
-    public ResponseEntity<?> post(@RequestBody @Valid LoanRequest request) throws IllegalAccessException {
+    public ResponseEntity<?> post(@RequestBody @Valid LoanRequest request,
+                                  Authentication authentication) throws IllegalAccessException {
         logger.info("Creating new loan for user ID: {} and book ID: {}",
                 request.getIdUser(), request.getBookId());
-        LoanResponse result = service.createLoan(request);
+        LoanResponse result = service.createLoan(request, authentication.getName());
         logger.info("Loan created successfully - Loan ID: {}, Book ID: {}, User ID: {}",
                 result.getId(), result.getBook().id(), result.getUser().id());
         return ResponseEntity.ok(result);
@@ -51,11 +53,12 @@ public class LoanController {
      */
     @PostMapping("/multipleLoan")
     public ResponseEntity<List<LoanResponse>> multipleLoan(@RequestBody @Valid
-                                                               MultipleLoanRequest request) {
+                                                               MultipleLoanRequest request,
+                                                           Authentication authentication) {
         logger.info("Creating multiple loans for user ID: {} with {} books",
                 request.getIdUser(), request.getBookIds().size());
 
-        List<LoanResponse> result = service.createMultipleLoans(request);
+        List<LoanResponse> result = service.createMultipleLoans(request, authentication.getName());
 
         logger.info("Created {} loans successfully for user ID: {}",
                 result.size(), request.getIdUser());
@@ -71,10 +74,10 @@ public class LoanController {
      * @return ResponseEntity containing the updated loan details
      */
     @PatchMapping("/{id}")
-    public ResponseEntity<LoanResponse> returnLoan(@PathVariable Long id) {
+    public ResponseEntity<LoanResponse> returnLoan(@PathVariable Long id, Authentication authentication) {
         logger.info("Returning loan with ID: {}", id);
 
-        LoanResponse result = service.returnLoan(id);
+        LoanResponse result = service.returnLoan(id, authentication.getName(), isAdmin(authentication));
 
         logger.info("Loan ID: {} marked as returned successfully", id);
         logger.debug("Return date for loan ID {}: {}",
@@ -84,9 +87,11 @@ public class LoanController {
     }
 
     @PatchMapping("/returnMultipleLoans")
-    public ResponseEntity<List<LoanResponse>> returnMultipleLoans(@RequestBody List<Long> loanIds) {
+    public ResponseEntity<List<LoanResponse>> returnMultipleLoans(@RequestBody List<Long> loanIds,
+                                                                   Authentication authentication) {
         logger.info("Returning multiple loans with IDs: {}", loanIds);
-        List<LoanResponse> result = service.returnMultipleLoans(loanIds);
+        boolean admin = isAdmin(authentication);
+        List<LoanResponse> result = service.returnMultipleLoans(loanIds, authentication.getName(), admin);
         logger.info("Successfully returned {} loans", result.size());
         logger.debug("Returned loan IDs: {}", result.stream().map(LoanResponse::getId).toList());
         return ResponseEntity.ok(result);
@@ -99,10 +104,10 @@ public class LoanController {
      * @return ResponseEntity containing the loan details
      */
     @GetMapping("/{id}")
-    public ResponseEntity<?> get(@PathVariable Long id) {
+    public ResponseEntity<?> get(@PathVariable Long id, Authentication authentication) {
         logger.info("Fetching loan details for ID: {}", id);
 
-        LoanResponse result = service.getLoanById(id);
+        LoanResponse result = service.getLoanById(id, authentication.getName(), isAdmin(authentication));
 
         logger.debug("Loan found - Book ID: {}, User ID: {}",
                 result.getBook().id(), result.getUser().id());
@@ -116,10 +121,12 @@ public class LoanController {
      * @return ResponseEntity containing the list of loans for the user
      */
     @GetMapping("/getLoansByUserId/{id}")
-    public ResponseEntity<List<LoanResponse>> getLoansByUserId(@PathVariable Long id) {
+    public ResponseEntity<List<LoanResponse>> getLoansByUserId(@PathVariable Long id,
+                                                               Authentication authentication) {
         logger.info("Fetching all loans for user ID: {}", id);
 
-        List<LoanResponse> list = service.getLoansByUserId(id);
+        List<LoanResponse> list = service.getLoansByUserId(id, authentication.getName(),
+                isAdmin(authentication));
 
         if (list.isEmpty()) {
             logger.warn("No loans found for user ID: {}", id);
@@ -131,5 +138,10 @@ public class LoanController {
                 .map(LoanResponse::getId).toList());
 
         return ResponseEntity.ok(list);
+    }
+
+    private boolean isAdmin(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
     }
 }
