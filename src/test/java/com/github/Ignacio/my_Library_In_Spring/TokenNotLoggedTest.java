@@ -4,6 +4,7 @@ import com.github.Ignacio.my_Library_In_Spring.Controllers.AuthController;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.LoginRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserResponse;
+import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.AuthEntryPointJwt;
 import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.AuthTokenFilter;
 import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.JwtUtils;
 import ch.qos.logback.classic.Level;
@@ -103,10 +104,14 @@ class TokenNotLoggedTest {
             throw new AssertionError("An invalid token must not load a user");
         });
         MockHttpServletRequest request = requestWithToken(token);
+        MockHttpServletResponse response = new MockHttpServletResponse();
 
-        filter.doFilter(request, new MockHttpServletResponse(), (servletRequest, servletResponse) ->
-                assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull());
+        filter.doFilter(request, response, (servletRequest, servletResponse) -> {
+            throw new AssertionError("An invalid token must not continue through the filter chain");
+        });
 
+        assertThat(response.getStatus()).isEqualTo(401);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
         assertThat(output.toString()).doesNotContain(token);
     }
 
@@ -114,6 +119,7 @@ class TokenNotLoggedTest {
         AuthTokenFilter filter = new AuthTokenFilter();
         ReflectionTestUtils.setField(filter, "utils", jwtUtils);
         ReflectionTestUtils.setField(filter, "userDetailsService", userDetailsService);
+        ReflectionTestUtils.setField(filter, "unauthorizedHandler", new AuthEntryPointJwt());
         return filter;
     }
 

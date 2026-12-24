@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,6 +21,7 @@ import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -42,6 +44,9 @@ class UserControllerIntegrationTest {
 
     @Autowired
     private JwtUtils jwtUtils;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     private JwtTestTokenHelper tokenHelper;
 
@@ -85,9 +90,99 @@ class UserControllerIntegrationTest {
                                 {"username": "changed-by-caller"}
                                 """))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.type").value("UNAUTHORIZED"));
+                .andExpect(jsonPath("$.code").value(403))
+                .andExpect(jsonPath("$.type").value("FORBIDDEN"));
 
         Assertions.assertThat(repositoryUser.findById(target.getId()).orElseThrow().getName())
                 .isEqualTo("patch-target");
+    }
+
+    @Test
+    void preventsUserFromReadingOrUpdatingAnotherUser() throws Exception {
+        String token = tokenHelper.issueToken(Role.ROLE_USER, "caller");
+        User target = repositoryUser.save(User.builder()
+                .name("protected-target")
+                .email("protected-target@example.com")
+                .password("integration-password")
+                .roles(List.of(Role.ROLE_USER))
+                .isPenalized(false)
+                .build());
+
+        mockMvc.perform(get("/users/{id}", target.getId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(403))
+                .andExpect(jsonPath("$.type").value("FORBIDDEN"));
+
+        mockMvc.perform(put("/users/{id}", target.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("""
+                                {"username": "hijacked", "email": "hijacked@example.com", "password": "new-password"}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(403))
+                .andExpect(jsonPath("$.type").value("FORBIDDEN"));
+
+        Assertions.assertThat(repositoryUser.findById(target.getId()).orElseThrow().getName())
+                .isEqualTo("protected-target");
+    }
+
+    @Test
+    void allowsUserToReadAndUpdateTheirOwnAccount() throws Exception {
+        String token = tokenHelper.issueToken(Role.ROLE_USER, "owner");
+        User owner = repositoryUser.findByEmail("integration-role_user-owner@example.com").orElseThrow();
+
+        mockMvc.perform(get("/users/{id}", owner.getId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(patch("/users/{id}", owner.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("""
+                                {"username": "patched-owner"}
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(put("/users/{id}", owner.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("""
+                                {"username": "updated-owner", "email": "integration-role_user-owner@example.com", "password": "updated-password"}
+                                """))
+                .andExpect(status().isOk());
+
+        User updatedOwner = repositoryUser.findById(owner.getId()).orElseThrow();
+        Assertions.assertThat(updatedOwner.getName()).isEqualTo("updated-owner");
+        Assertions.assertThat(passwordEncoder.matches("updated-password", updatedOwner.getPassword())).isTrue();
+    }
+
+    @Test
+    void allowsAdminToReadAndChangeAnotherUsersPassword() throws Exception {
+        String token = tokenHelper.issueToken(Role.ROLE_ADMIN, "admin");
+        User target = repositoryUser.save(User.builder()
+                .name("admin-target")
+                .email("admin-target@example.com")
+                .password("integration-password")
+                .roles(List.of(Role.ROLE_USER))
+                .isPenalized(false)
+                .build());
+
+        mockMvc.perform(get("/users/{id}", target.getId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(put("/users/{id}", target.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("""
+                                {"username": "admin-updated-target", "email": "admin-target@example.com", "password": "admin-changed-password"}
+                                """))
+                .andExpect(status().isOk());
+
+        User updatedTarget = repositoryUser.findById(target.getId()).orElseThrow();
+        Assertions.assertThat(updatedTarget.getName()).isEqualTo("admin-updated-target");
+        Assertions.assertThat(passwordEncoder.matches("admin-changed-password", updatedTarget.getPassword())).isTrue();
     }
 }
