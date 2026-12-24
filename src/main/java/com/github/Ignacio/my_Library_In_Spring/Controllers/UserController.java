@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -110,9 +111,13 @@ public class UserController {
      * @return ResponseEntity containing the updated user details
      */
     @PatchMapping("/{id}")
-    public ResponseEntity<?> patchUser(@PathVariable Long id, @RequestBody Map<String, Object> request) {
+    public ResponseEntity<?> patchUser(@PathVariable Long id,
+                                       @RequestBody Map<String, Object> request,
+                                       Authentication authentication) {
         logger.info("Partially updating user ID: {} with fields: {}", id, request.keySet());
-        UserPublicResponse user = service.patchUserById(id, request);
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+        UserPublicResponse user = service.patchUserById(id, request, authentication.getName(), admin);
         logger.info("User ID: {} updated successfully", id);
         return ResponseEntity.ok(user);
     }

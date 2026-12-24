@@ -12,8 +12,6 @@ import lombok.Setter;
 @Setter
 public class LoanRequest {
 
-    @NotNull(message = "User ID must not be null")
-    @Positive(message = "User ID must be a positive number")
     private Long idUser;
 
     @NotNull(message = "Book ID must not be null")

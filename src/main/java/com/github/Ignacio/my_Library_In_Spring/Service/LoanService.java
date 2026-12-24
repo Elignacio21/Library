@@ -20,6 +20,7 @@ import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -75,6 +76,13 @@ public class LoanService implements LoanServiceInterface {
                 book.getTitle(), book.getId());
 
         return mapper.toLoanResponse(loan);
+    }
+
+    @Transactional
+    public LoanResponse createLoan(LoanRequest request, String requesterEmail) {
+        User requester = findRequester(requesterEmail);
+        request.setIdUser(requester.getId());
+        return createLoan(request);
     }
 
     /**
@@ -154,6 +162,13 @@ public class LoanService implements LoanServiceInterface {
         return result;
     }
 
+    @Transactional
+    public List<LoanResponse> createMultipleLoans(MultipleLoanRequest request, String requesterEmail) {
+        User requester = findRequester(requesterEmail);
+        request.setIdUser(requester.getId());
+        return createMultipleLoans(request);
+    }
+
     /**
      * Processes the return of multiple loans based on the provided list of loan IDs.
      *
@@ -168,6 +183,20 @@ public class LoanService implements LoanServiceInterface {
             response.add(returned);
         }
         return response;
+    }
+
+    @Transactional
+    public List<LoanResponse> returnMultipleLoans(List<Long> loanIds,
+                                                  String requesterEmail,
+                                                  boolean admin) {
+        if (!admin) {
+            for (Long id : loanIds) {
+                Loan loan = repositoryLoan.findById(id)
+                        .orElseThrow(() -> new NotFoundException("Loan with id: " + id + " not found"));
+                assertOwner(loan, requesterEmail, false);
+            }
+        }
+        return returnMultipleLoans(loanIds);
     }
 
     /**
@@ -188,6 +217,13 @@ public class LoanService implements LoanServiceInterface {
                     return new NotFoundException("Loan with id: " + id + " not found");
                 });
 
+        return mapper.toLoanResponse(loan);
+    }
+
+    public LoanResponse getLoanById(Long id, String requesterEmail, boolean admin) {
+        Loan loan = repositoryLoan.findById(id)
+                .orElseThrow(() -> new NotFoundException("Loan with id: " + id + " not found"));
+        assertOwner(loan, requesterEmail, admin);
         return mapper.toLoanResponse(loan);
     }
 
@@ -222,6 +258,14 @@ public class LoanService implements LoanServiceInterface {
 
         logger.info("Loan with ID {} successfully returned", id);
         return mapper.toLoanResponse(loan);
+    }
+
+    @Transactional
+    public LoanResponse returnLoan(Long id, String requesterEmail, boolean admin) {
+        Loan loan = repositoryLoan.findById(id)
+                .orElseThrow(() -> new NotFoundException("Loan with id: " + id + " not found"));
+        assertOwner(loan, requesterEmail, admin);
+        return returnLoan(id);
     }
 
     /**
@@ -282,5 +326,26 @@ public class LoanService implements LoanServiceInterface {
                 .stream()
                 .map(item -> mapper.toLoanResponse(item))
                 .toList();
+    }
+
+    public List<LoanResponse> getLoansByUserId(Long userId, String requesterEmail, boolean admin) {
+        if (!admin) {
+            User requester = findRequester(requesterEmail);
+            if (!requester.getId().equals(userId)) {
+                throw new UnauthorizedUserException("You can only access your own loans");
+            }
+        }
+        return getLoansByUserId(userId);
+    }
+
+    private User findRequester(String email) {
+        return repositoryUser.findByEmail(email)
+                .orElseThrow(() -> new UsernameNotFoundException("Authenticated user no longer exists"));
+    }
+
+    private void assertOwner(Loan loan, String requesterEmail, boolean admin) {
+        if (!admin && !loan.getUser().getEmail().equals(requesterEmail)) {
+            throw new UnauthorizedUserException("You can only access your own loans");
+        }
     }
 }

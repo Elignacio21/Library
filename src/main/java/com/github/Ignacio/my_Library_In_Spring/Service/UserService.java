@@ -7,6 +7,7 @@ import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.ConflictException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
+import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.UnauthorizedUserException;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.UserServiceInterface;
 import jakarta.validation.Valid;
@@ -226,6 +227,22 @@ public class UserService implements UserServiceInterface {
 
         logger.info("User with ID {} patched successfully", id);
         return mapper.toUserPublicResponse(userUpdate);
+    }
+
+    public UserPublicResponse patchUserById(Long id,
+                                            Map<String, Object> update,
+                                            String requesterEmail,
+                                            boolean admin) {
+        User user = repositoryUser.findById(id)
+                .orElseThrow(() -> new NotFoundException("User with id: " + id + " not found"));
+
+        if (!admin && !user.getEmail().equals(requesterEmail)) {
+            throw new UnauthorizedUserException("You can only patch your own user profile");
+        }
+
+        update.forEach((key, value) -> applyUserPatch(user, key, value));
+        User savedUser = repositoryUser.save(user);
+        return mapper.toUserPublicResponse(savedUser);
     }
 
     /**
