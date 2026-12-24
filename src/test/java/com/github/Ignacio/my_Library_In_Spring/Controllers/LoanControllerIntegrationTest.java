@@ -191,7 +191,7 @@ class LoanControllerIntegrationTest {
 
     @Test
     void returnsApiErrorWhenUserDoesNotExist() throws Exception {
-        String token = tokenHelper.issueToken(Role.ROLE_USER, "not-found");
+        String token = tokenHelper.issueToken(Role.ROLE_ADMIN, "not-found");
 
         mockMvc.perform(get("/users/987654321")
                         .header("Authorization", bearer(token)))
