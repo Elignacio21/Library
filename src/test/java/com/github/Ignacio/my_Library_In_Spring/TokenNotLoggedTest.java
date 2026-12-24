@@ -4,6 +4,7 @@ import com.github.Ignacio.my_Library_In_Spring.Controllers.AuthController;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.LoginRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserResponse;
+import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.AuthEntryPointJwt;
 import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.AuthTokenFilter;
 import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.JwtUtils;
 import ch.qos.logback.classic.Level;
@@ -25,6 +26,8 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -103,10 +106,13 @@ class TokenNotLoggedTest {
             throw new AssertionError("An invalid token must not load a user");
         });
         MockHttpServletRequest request = requestWithToken(token);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean chainInvoked = new AtomicBoolean();
 
-        filter.doFilter(request, new MockHttpServletResponse(), (servletRequest, servletResponse) ->
-                assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull());
+        filter.doFilter(request, response, (servletRequest, servletResponse) -> chainInvoked.set(true));
 
+        assertThat(response.getStatus()).isEqualTo(401);
+        assertThat(chainInvoked).isFalse();
         assertThat(output.toString()).doesNotContain(token);
     }
 
@@ -114,6 +120,7 @@ class TokenNotLoggedTest {
         AuthTokenFilter filter = new AuthTokenFilter();
         ReflectionTestUtils.setField(filter, "utils", jwtUtils);
         ReflectionTestUtils.setField(filter, "userDetailsService", userDetailsService);
+        ReflectionTestUtils.setField(filter, "unauthorized", new AuthEntryPointJwt());
         return filter;
     }
 
