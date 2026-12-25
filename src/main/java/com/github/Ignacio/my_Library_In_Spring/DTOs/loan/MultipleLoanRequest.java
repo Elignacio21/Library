@@ -15,8 +15,6 @@ import java.util.List;
 @Setter
 @Builder
 public class MultipleLoanRequest {
-        private Long idUser;
-
         @Valid
         @NotEmpty
         private List<LoanItemRequest> bookIds;
