@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -58,9 +59,43 @@ class AuthControllerTest {
                                 {"email": "", "password": "secret"}
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details[0].field").value("email"));
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.details[0].field").value("email"))
+                .andExpect(jsonPath("$.details[0].errorCode").value("NotBlank"));
 
         verifyNoInteractions(manager);
+    }
+
+    @Test
+    void returns400WhenPasswordIsBlank() throws Exception {
+        mockMvc.perform(post("/signing")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "leo@example.com", "password": ""}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.details[0].field").value("password"))
+                .andExpect(jsonPath("$.details[0].errorCode").value("NotBlank"));
+
+        verifyNoInteractions(manager);
+    }
+
+    @Test
+    void returns401ApiErrorWhenCredentialsAreInvalid() throws Exception {
+        when(manager.authenticate(any(Authentication.class)))
+                .thenThrow(new BadCredentialsException("Bad credentials"));
+
+        mockMvc.perform(post("/signing")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "leo@example.com", "password": "wrong-password"}
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(401))
+                .andExpect(jsonPath("$.type").value("UNAUTHORIZED"))
+                .andExpect(jsonPath("$.message").value("Invalid credentials"))
+                .andExpect(jsonPath("$.path").value("/signing"));
     }
 
     @Test
