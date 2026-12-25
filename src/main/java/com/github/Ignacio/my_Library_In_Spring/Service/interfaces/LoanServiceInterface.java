@@ -11,9 +11,9 @@ import java.util.List;
  * Interface for Loan Service defining loan-related operations.
  */
 public interface LoanServiceInterface {
-    LoanResponse createLoan(LoanRequest request) throws IllegalAccessException;
+    LoanResponse createLoan(LoanRequest request, String requesterEmail) throws IllegalAccessException;
 
-    List<LoanResponse> createMultipleLoans(MultipleLoanRequest request);
+    List<LoanResponse> createMultipleLoans(MultipleLoanRequest request, String requesterEmail);
 
     LoanResponse getLoanById(Long id);
 

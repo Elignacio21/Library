@@ -30,15 +30,15 @@ public class LoanController {
     /**
      * Creates a new loan.
      *
-     * @param request the loan request containing user ID and book ID
+     * @param request the loan request containing book ID and stock
      * @return ResponseEntity containing the created loan details
      * @throws IllegalAccessException if the loan cannot be created
      */
     @PostMapping
     public ResponseEntity<?> post(@RequestBody @Valid LoanRequest request,
                                   Authentication authentication) throws IllegalAccessException {
-        logger.info("Creating new loan for user ID: {} and book ID: {}",
-                request.getIdUser(), request.getBookId());
+        logger.info("Creating new loan for authenticated user: {} and book ID: {}",
+                authentication.getName(), request.getBookId());
         LoanResponse result = service.createLoan(request, authentication.getName());
         logger.info("Loan created successfully - Loan ID: {}, Book ID: {}, User ID: {}",
                 result.getId(), result.getBook().id(), result.getUser().id());
@@ -48,20 +48,20 @@ public class LoanController {
     /**
      * Creates multiple loans for a user.
      *
-     * @param request the multiple loan request containing user ID and list of book IDs
+     * @param request the multiple loan request containing a list of book items
      * @return ResponseEntity containing the list of created loan details
      */
     @PostMapping("/multipleLoan")
     public ResponseEntity<List<LoanResponse>> multipleLoan(@RequestBody @Valid
                                                                MultipleLoanRequest request,
                                                            Authentication authentication) {
-        logger.info("Creating multiple loans for user ID: {} with {} books",
-                request.getIdUser(), request.getBookIds().size());
+        logger.info("Creating multiple loans for authenticated user: {} with {} books",
+                authentication.getName(), request.getBookIds().size());
 
         List<LoanResponse> result = service.createMultipleLoans(request, authentication.getName());
 
-        logger.info("Created {} loans successfully for user ID: {}",
-                result.size(), request.getIdUser());
+        logger.info("Created {} loans successfully for authenticated user: {}",
+                result.size(), authentication.getName());
         logger.debug("Loan IDs created: {}", result.stream().map(LoanResponse::getId).toList());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(result);

@@ -47,23 +47,19 @@ public class LoanService implements LoanServiceInterface {
     private RepositoryBook repositoryBook;
 
 
-    /**
-     * Creates a new loan based on the provided LoanRequest.
-     *
-     * @param request the LoanRequest containing user ID, book ID, and stock
-     * @return LoanResponse representing the created loan
-     * @throws LoanValidationException if the loan request is invalid
-     * @throws UnauthorizedUserException if the user is penalized
-     * @throws NotBooksAvailableException if there are not enough available copies of the book
-     */
     @Override
     @Transactional
-    public LoanResponse createLoan(LoanRequest request) {
-        logger.info("Attempting to create loan for user ID {} and book ID {}",
-                request.getIdUser(), request.getIdUser());
+    public LoanResponse createLoan(LoanRequest request, String requesterEmail) {
+        User requester = findRequester(requesterEmail);
+        return createLoan(request, requester);
+    }
 
-        Loan loan = mapper.toLoanEntity(request);
-        isValidLoan(request);
+    private LoanResponse createLoan(LoanRequest request, User requester) {
+        logger.info("Attempting to create loan for user ID {} and book ID {}",
+                requester.getId(), request.getBookId());
+
+        Loan loan = mapper.toLoanEntity(request, requester);
+        isValidLoan(request, requester, loan.getBook());
         Book book = loan.getBook();
 
         book.setAvailableCopies(book.getAvailableCopies() - request.getStock());
@@ -78,35 +74,17 @@ public class LoanService implements LoanServiceInterface {
         return mapper.toLoanResponse(loan);
     }
 
-    @Transactional
-    public LoanResponse createLoan(LoanRequest request, String requesterEmail) {
-        User requester = findRequester(requesterEmail);
-        request.setIdUser(requester.getId());
-        return createLoan(request);
-    }
-
-    /**
-     * Validates the loan request to ensure it meets all necessary criteria.
-     *
-     * @param request the LoanRequest to validate
-     * @throws LoanValidationException if the loan request is invalid
-     * @throws UnauthorizedUserException if the user is penalized
-     * @throws NotBooksAvailableException if there are not enough available copies of the book
-     */
-    private void isValidLoan(LoanRequest request) {
+    private void isValidLoan(LoanRequest request, User requester, Book book) {
         logger.debug("Validating loan request for user ID {} and book ID {}",
-                request.getIdUser(), request.getIdUser());
-
-        Loan loan = mapper.toLoanEntity(request);
-        Book book = loan.getBook();
+                requester.getId(), request.getBookId());
 
         if (request.getStock() <= 0) {
             logger.warn("Invalid loan request: requested stock <= 0");
             throw new LoanValidationException("you must request 1 or more books");
         }
 
-        if (isPenalizedUser(request.getIdUser())) {
-            logger.warn("Unauthorized loan attempt: user ID {} is penalized", request.getIdUser());
+        if (isPenalizedUser(requester.getId())) {
+            logger.warn("Unauthorized loan attempt: user ID {} is penalized", requester.getId());
             throw new UnauthorizedUserException("Unauthorized user: account is penalized.");
         }
 
@@ -117,29 +95,23 @@ public class LoanService implements LoanServiceInterface {
 
         if (request.getStock() > book.getAvailableCopies()) {
             logger.warn("User ID {} requested {} copies but only {} available for book ID {}",
-                    request.getIdUser(), request.getStock(), book.getAvailableCopies(), book.getId());
+                    requester.getId(), request.getStock(), book.getAvailableCopies(), book.getId());
             throw new LoanValidationException("The number of books requested exceeds the number available");
         }
 
         logger.debug("Loan request validation successful for user ID {} and book ID {}",
-                request.getIdUser(), request.getBookId());
+                requester.getId(), request.getBookId());
     }
 
-    /**
-     * Creates multiple loans based on the provided MultipleLoanRequest.
-     *
-     * @param request the MultipleLoanRequest containing user ID and list of book items
-     * @return List of LoanResponse representing the created loans
-     * @throws UnauthorizedUserException if the user is penalized
-     */
     @Override
     @Transactional
-    public List<LoanResponse> createMultipleLoans(MultipleLoanRequest request) {
-        logger.info("Creating multiple loans for user ID {}", request.getIdUser());
+    public List<LoanResponse> createMultipleLoans(MultipleLoanRequest request, String requesterEmail) {
+        User requester = findRequester(requesterEmail);
+        logger.info("Creating multiple loans for user ID {}", requester.getId());
 
-        if (isPenalizedUser(request.getIdUser())) {
+        if (isPenalizedUser(requester.getId())) {
             logger.warn("Unauthorized multiple loan attempt: user ID {} is penalized",
-                    request.getIdUser());
+                    requester.getId());
             throw new UnauthorizedUserException("Unauthorized user: account is penalized.");
         }
 
@@ -151,22 +123,13 @@ public class LoanService implements LoanServiceInterface {
 
             LoanRequest singleLoanRequest = new LoanRequest(
                     item.getBookId(),
-                    request.getIdUser(),
                     item.getStock());
-            isValidLoan(singleLoanRequest);
-            LoanResponse response = createLoan(singleLoanRequest);
+            LoanResponse response = createLoan(singleLoanRequest, requester);
             result.add(response);
         }
 
-        logger.info("All loans created successfully for user ID {}", request.getIdUser());
+        logger.info("All loans created successfully for user ID {}", requester.getId());
         return result;
-    }
-
-    @Transactional
-    public List<LoanResponse> createMultipleLoans(MultipleLoanRequest request, String requesterEmail) {
-        User requester = findRequester(requesterEmail);
-        request.setIdUser(requester.getId());
-        return createMultipleLoans(request);
     }
 
     /**
@@ -344,7 +307,7 @@ public class LoanService implements LoanServiceInterface {
     }
 
     private void assertOwner(Loan loan, String requesterEmail, boolean admin) {
-        if (!admin && !loan.getUser().getEmail().equals(requesterEmail)) {
+        if (!admin && !loan.getUser().getId().equals(findRequester(requesterEmail).getId())) {
             throw new UnauthorizedUserException("You can only access your own loans");
         }
     }

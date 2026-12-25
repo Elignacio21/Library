@@ -3,6 +3,7 @@ package com.github.Ignacio.my_Library_In_Spring.DTOs.loan;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
@@ -10,9 +11,8 @@ import lombok.Setter;
  */
 @Getter
 @Setter
+@NoArgsConstructor
 public class LoanRequest {
-
-    private Long idUser;
 
     @NotNull(message = "Book ID must not be null")
     @Positive(message = "Book ID must be a positive number")
@@ -22,9 +22,8 @@ public class LoanRequest {
     @Positive(message = "Stock must be a positive number")
     private Integer stock;
 
-    public LoanRequest(Long bookId, Long idUser, Integer stock) {
+    public LoanRequest(Long bookId, Integer stock) {
         this.bookId = bookId;
-        this.idUser = idUser;
         this.stock = stock;
     }
 }

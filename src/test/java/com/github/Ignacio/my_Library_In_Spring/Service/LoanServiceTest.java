@@ -119,7 +119,7 @@ class LoanServiceTest {
                 .returned(false)
                 .build();
 
-        loanRequest = new LoanRequest(1L, 1L, 2);
+        loanRequest = new LoanRequest(1L, 2);
 
         loanResponse = LoanResponse.builder()
                 .id(loan.getId())
@@ -135,14 +135,15 @@ class LoanServiceTest {
     @Test
     void createLoan() {
         //given
-        when(mapper.toLoanEntity(loanRequest)).thenReturn(loan);
+        when(repositoryUser.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(mapper.toLoanEntity(loanRequest, user)).thenReturn(loan);
         when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
         when(repositoryBook.save(any(Book.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(repositoryLoan.save(any(Loan.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(mapper.toLoanResponse(any(Loan.class))).thenReturn(loanResponse);
 
         //when
-        LoanResponse result = underTest.createLoan(loanRequest);
+        LoanResponse result = underTest.createLoan(loanRequest, user.getEmail());
 
         //then
         verify(repositoryBook).save(bookCaptor.capture());
@@ -157,11 +158,12 @@ class LoanServiceTest {
     @Test
     void createLoan_shouldThrowException_whenStockIsZeroOrNegative() {
         //given
-        LoanRequest invalidStockRequest = new LoanRequest(1L, 1L, 0);
-        when(mapper.toLoanEntity(invalidStockRequest)).thenReturn(loan);
+        LoanRequest invalidStockRequest = new LoanRequest(1L, 0);
+        when(repositoryUser.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(mapper.toLoanEntity(invalidStockRequest, user)).thenReturn(loan);
 
         //when + then
-        assertThatThrownBy(() -> underTest.createLoan(invalidStockRequest))
+        assertThatThrownBy(() -> underTest.createLoan(invalidStockRequest, user.getEmail()))
                 .isInstanceOf(LoanValidationException.class)
                 .hasMessageContaining("you must request 1 or more books");
         verify(repositoryBook, never()).save(any());
@@ -172,11 +174,12 @@ class LoanServiceTest {
     void createLoan_shouldThrowException_whenUserIsPenalized() {
         //given
         user.setPenalized(true);
-        when(mapper.toLoanEntity(loanRequest)).thenReturn(loan);
+        when(repositoryUser.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(mapper.toLoanEntity(loanRequest, user)).thenReturn(loan);
         when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
 
         //when + then
-        assertThatThrownBy(() -> underTest.createLoan(loanRequest))
+        assertThatThrownBy(() -> underTest.createLoan(loanRequest, user.getEmail()))
                 .isInstanceOf(UnauthorizedUserException.class)
                 .hasMessageContaining("Unauthorized user: account is penalized.");
         verify(repositoryBook, never()).save(any());
@@ -187,11 +190,12 @@ class LoanServiceTest {
     void createLoan_shouldThrowException_whenBookOutOfStock() {
         //given
         book.setAvailableCopies(0);
-        when(mapper.toLoanEntity(loanRequest)).thenReturn(loan);
+        when(repositoryUser.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(mapper.toLoanEntity(loanRequest, user)).thenReturn(loan);
         when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
 
         //when + then
-        assertThatThrownBy(() -> underTest.createLoan(loanRequest))
+        assertThatThrownBy(() -> underTest.createLoan(loanRequest, user.getEmail()))
                 .isInstanceOf(LoanValidationException.class)
                 .hasMessageContaining("stock not available of book with id: 1");
         verify(repositoryBook, never()).save(any());
@@ -201,12 +205,13 @@ class LoanServiceTest {
     @Test
     void createLoan_shouldThrowException_whenRequestedStockExceedsAvailable() {
         //given
-        LoanRequest excessRequest = new LoanRequest(1L, 1L, 15);
-        when(mapper.toLoanEntity(excessRequest)).thenReturn(loan);
+        LoanRequest excessRequest = new LoanRequest(1L, 15);
+        when(repositoryUser.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(mapper.toLoanEntity(excessRequest, user)).thenReturn(loan);
         when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
 
         //when + then
-        assertThatThrownBy(() -> underTest.createLoan(excessRequest))
+        assertThatThrownBy(() -> underTest.createLoan(excessRequest, user.getEmail()))
                 .isInstanceOf(LoanValidationException.class)
                 .hasMessageContaining("The number of books requested exceeds the number available");
         verify(repositoryBook, never()).save(any());
@@ -219,18 +224,18 @@ class LoanServiceTest {
         LoanItemRequest item1 = LoanItemRequest.builder().bookId(1L).stock(2).build();
         LoanItemRequest item2 = LoanItemRequest.builder().bookId(1L).stock(3).build();
         MultipleLoanRequest multipleRequest = MultipleLoanRequest.builder()
-                .idUser(1L)
                 .bookIds(List.of(item1, item2))
                 .build();
 
+        when(repositoryUser.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
         when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
-        when(mapper.toLoanEntity(any(LoanRequest.class))).thenReturn(loan);
+        when(mapper.toLoanEntity(any(LoanRequest.class), any(User.class))).thenReturn(loan);
         when(repositoryBook.save(any(Book.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(repositoryLoan.save(any(Loan.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(mapper.toLoanResponse(any(Loan.class))).thenReturn(loanResponse);
 
         //when
-        List<LoanResponse> result = underTest.createMultipleLoans(multipleRequest);
+        List<LoanResponse> result = underTest.createMultipleLoans(multipleRequest, user.getEmail());
 
         //then
         assertEquals(2, result.size());
@@ -244,14 +249,14 @@ class LoanServiceTest {
         user.setPenalized(true);
         LoanItemRequest item1 = LoanItemRequest.builder().bookId(1L).stock(2).build();
         MultipleLoanRequest multipleRequest = MultipleLoanRequest.builder()
-                .idUser(1L)
                 .bookIds(List.of(item1))
                 .build();
 
+        when(repositoryUser.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
         when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
 
         //when + then
-        assertThatThrownBy(() -> underTest.createMultipleLoans(multipleRequest))
+        assertThatThrownBy(() -> underTest.createMultipleLoans(multipleRequest, user.getEmail()))
                 .isInstanceOf(UnauthorizedUserException.class)
                 .hasMessageContaining("Unauthorized user: account is penalized.");
         verify(repositoryLoan, never()).save(any());

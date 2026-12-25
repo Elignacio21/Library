@@ -192,15 +192,12 @@ public class Mapper {
      * Converts a LoanRequest DTO to a Loan entity.
      *
      * @param loan the LoanRequest DTO containing loan details
+     * @param user the authenticated user who owns the loan
      * @return the Loan entity
      */
-    public Loan toLoanEntity(LoanRequest loan){
+    public Loan toLoanEntity(LoanRequest loan, User user){
         Book book = repositoryBook.findById(loan.getBookId())
                 .orElseThrow(() -> new NotFoundException("Book with id "+loan.getBookId()+"for mapping"));
-
-        User user = repositoryUser.findById(loan.getIdUser())
-                .orElseThrow(() -> new NotFoundException("Book with id "+loan.getIdUser()+" for mapping"));
-
 
         return Loan.builder()
                 .stock(loan.getStock())

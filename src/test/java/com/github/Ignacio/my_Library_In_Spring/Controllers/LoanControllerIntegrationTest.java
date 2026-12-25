@@ -97,6 +97,36 @@ class LoanControllerIntegrationTest {
     }
 
     @Test
+    void ownerCanReadAndReturnOwnLoans() throws Exception {
+        String ownerToken = tokenHelper.issueToken(Role.ROLE_USER, "loan-owner");
+        User owner = userByEmail("integration-role_user-loan-owner@example.com");
+        Loan singleLoan = createLoan(owner);
+        Loan multipleLoan = createLoan(owner);
+
+        mockMvc.perform(get("/loans/{id}", singleLoan.getId())
+                        .header("Authorization", bearer(ownerToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(singleLoan.getId()));
+
+        mockMvc.perform(get("/loans/getLoansByUserId/{id}", owner.getId())
+                        .header("Authorization", bearer(ownerToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].user.id").value(owner.getId()));
+
+        mockMvc.perform(patch("/loans/{id}", singleLoan.getId())
+                        .header("Authorization", bearer(ownerToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.returned").value(true));
+
+        mockMvc.perform(patch("/loans/returnMultipleLoans")
+                        .header("Authorization", bearer(ownerToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("[" + multipleLoan.getId() + "]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].returned").value(true));
+    }
+
+    @Test
     void deniesDifferentUserAccessToLoanReadById() throws Exception {
         User owner = createUser("read-owner", "read-owner@example.com", Role.ROLE_USER);
         String otherToken = tokenHelper.issueToken(Role.ROLE_USER, "read-other");
@@ -161,16 +191,29 @@ class LoanControllerIntegrationTest {
         User owner = createUser("admin-owner", "admin-owner@example.com", Role.ROLE_USER);
         String adminToken = tokenHelper.issueToken(Role.ROLE_ADMIN, "loan-admin");
         Loan loan = createLoan(owner);
+        Loan multipleLoan = createLoan(owner);
 
         mockMvc.perform(get("/loans/{id}", loan.getId())
                         .header("Authorization", bearer(adminToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(loan.getId()));
 
+        mockMvc.perform(get("/loans/getLoansByUserId/{id}", owner.getId())
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].user.id").value(owner.getId()));
+
         mockMvc.perform(patch("/loans/{id}", loan.getId())
                         .header("Authorization", bearer(adminToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.returned").value(true));
+
+        mockMvc.perform(patch("/loans/returnMultipleLoans")
+                        .header("Authorization", bearer(adminToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("[" + multipleLoan.getId() + "]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].returned").value(true));
     }
 
     @Test
