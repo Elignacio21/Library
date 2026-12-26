@@ -73,7 +73,6 @@ class LoanControllerIntegrationTest {
     void usesAuthenticatedUserForSingleAndMultipleLoanCreation() throws Exception {
         String ownerToken = tokenHelper.issueToken(Role.ROLE_USER, "loan-owner");
         User owner = userByEmail("integration-role_user-loan-owner@example.com");
-        User forgedUser = createUser("forged-user", "forged-user@example.com", Role.ROLE_USER);
         Book singleBook = createBook("single-loan-book");
         Book multipleBook = createBook("multiple-loan-book");
 
@@ -81,8 +80,8 @@ class LoanControllerIntegrationTest {
                         .header("Authorization", bearer(ownerToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"idUser": %d, "bookId": %d, "stock": 1}
-                                """.formatted(forgedUser.getId(), singleBook.getId())))
+                                {"bookId": %d, "stock": 1}
+                                """.formatted(singleBook.getId())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.id").value(owner.getId()));
 
@@ -90,8 +89,8 @@ class LoanControllerIntegrationTest {
                         .header("Authorization", bearer(ownerToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"idUser": %d, "bookIds": [{"bookId": %d, "stock": 1}]}
-                                """.formatted(forgedUser.getId(), multipleBook.getId())))
+                                {"bookIds": [{"bookId": %d, "stock": 1}]}
+                                """.formatted(multipleBook.getId())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$[0].user.id").value(owner.getId()));
     }

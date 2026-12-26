@@ -1,5 +1,8 @@
 package com.github.Ignacio.my_Library_In_Spring.HandlingError;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.*;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.model.ApiError;
 
@@ -10,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
@@ -194,6 +198,35 @@ public class GlobalExceptionHandler {
                 .type("BAD_REQUEST")
                 .message(ex.getMessage())
                 .path(uri)
+                .time(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiError> httpMessageNotReadableException(
+            HttpMessageNotReadableException ex, HttpServletRequest request) {
+        Throwable cause = ex.getMostSpecificCause();
+        String message = "Malformed or unreadable request body";
+
+        if (cause instanceof UnrecognizedPropertyException unknownProperty) {
+            message = "Unknown field '" + unknownProperty.getPropertyName() + "' in request body";
+        } else if (cause instanceof InvalidFormatException invalidFormat &&
+                invalidFormat.getTargetType() != null && invalidFormat.getTargetType().isEnum()) {
+            String field = "value";
+            List<JsonMappingException.Reference> path = invalidFormat.getPath();
+            if (!path.isEmpty() && path.get(path.size() - 1).getFieldName() != null) {
+                field = path.get(path.size() - 1).getFieldName();
+            }
+            message = "Invalid value '" + invalidFormat.getValue() + "' for field '" + field
+                    + "'. Valid values: " + Arrays.toString(invalidFormat.getTargetType().getEnumConstants());
+        }
+
+        ApiError result = ApiError.builder()
+                .code(HttpStatus.BAD_REQUEST.value())
+                .type("BAD_REQUEST")
+                .message(message)
+                .path(request.getRequestURI())
                 .time(LocalDateTime.now())
                 .build();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(result);

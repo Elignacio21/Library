@@ -1,10 +1,10 @@
 package com.github.Ignacio.my_Library_In_Spring.Service.interfaces;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorPatchRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorResponse;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Interface for Author Service defining author-related operations.
@@ -19,8 +19,8 @@ public interface AuthorServiceInterface {
     AuthorResponse putAuthorById(Long id,AuthorRequest request);
     AuthorResponse putAuthorByName(String name,AuthorRequest request);
 
-    AuthorResponse patchAuthorById(Long id, Map<String,Object> updates);
-    AuthorResponse patchAuthorByName(String name,Map<String,Object> updates);
+    AuthorResponse patchAuthorById(Long id, AuthorPatchRequest updates);
+    AuthorResponse patchAuthorByName(String name, AuthorPatchRequest updates);
 
 
     boolean deleteAuthorById(Long id);

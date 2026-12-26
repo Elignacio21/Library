@@ -1,6 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Service;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorPatchRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Author;
@@ -207,10 +208,11 @@ class AuthorServiceTest {
 
     @Test
     void patchAuthorById() {
-        Map<String,Object> update = new HashMap<>();
-        update.put("name","Updated");
-        update.put("nationality","Updated nationality");
-        update.put("biography","Updated bio");
+        AuthorPatchRequest update = AuthorPatchRequest.builder()
+                .name("Updated")
+                .nationality("Updated nationality")
+                .biography("Updated bio")
+                .build();
 
         when(repo.findById(1L)).thenReturn(Optional.of(author));
         when(mapper.toAuthorResponse(author)).thenReturn(expectedOutput);
@@ -230,17 +232,18 @@ class AuthorServiceTest {
         Long id = 1L;
         when(repo.findById(id)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> underTest.patchAuthorById(id, Map.of("name", "NewName")))
+        assertThatThrownBy(() -> underTest.patchAuthorById(id, AuthorPatchRequest.builder().name("NewName").build()))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("Author with id " + id + " not found for update");
     }
 
     @Test
     void patchAuthorByName() {
-        Map<String,Object> update = new HashMap<>();
-        update.put("name","Updated");
-        update.put("nationality","Updated nationality");
-        update.put("biography","Updated bio");
+        AuthorPatchRequest update = AuthorPatchRequest.builder()
+                .name("Updated")
+                .nationality("Updated nationality")
+                .biography("Updated bio")
+                .build();
 
         when(repo.findByName("Original")).thenReturn(Optional.of(author));
         when(mapper.toAuthorResponse(author)).thenReturn(expectedOutput);
@@ -260,7 +263,7 @@ class AuthorServiceTest {
         String name = "Unknown";
         when(repo.findByName(name)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> underTest.patchAuthorByName(name, Map.of("name", "NewName")))
+        assertThatThrownBy(() -> underTest.patchAuthorByName(name, AuthorPatchRequest.builder().name("NewName").build()))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("Author with name " + name + " not found for update");
     }
