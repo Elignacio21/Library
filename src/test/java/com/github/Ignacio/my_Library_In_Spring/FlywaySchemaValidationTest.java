@@ -9,6 +9,7 @@ import org.springframework.test.context.ActiveProfiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:library_flyway_migration;MODE=MySQL;NON_KEYWORDS=USER",
         "spring.flyway.enabled=true",
         "spring.jpa.hibernate.ddl-auto=validate"
 })
