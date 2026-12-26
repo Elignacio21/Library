@@ -1,6 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Controllers;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserPublicResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserPatchRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
 import com.github.Ignacio.my_Library_In_Spring.Service.LoanService;
 import com.github.Ignacio.my_Library_In_Spring.Service.UserService;
@@ -16,7 +17,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Controller responsible for handling user-related requests.
@@ -109,15 +109,15 @@ public class UserController {
      * Partially updates a user by their ID.
      *
      * @param id      the ID of the user to be updated
-     * @param request a map containing the fields to be updated
+     * @param request the optional user fields to update
      * @return ResponseEntity containing the updated user details
      */
     @PatchMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN') or #id == authentication.principal.id")
     public ResponseEntity<?> patchUser(@PathVariable Long id,
-                                       @RequestBody Map<String, Object> request,
+                                       @Valid @RequestBody UserPatchRequest request,
                                        Authentication authentication) {
-        logger.info("Partially updating user ID: {} with fields: {}", id, request.keySet());
+        logger.info("Partially updating user ID: {}", id);
         boolean admin = authentication.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
         UserPublicResponse user = service.patchUserById(id, request, authentication.getName(), admin);

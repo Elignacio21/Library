@@ -1,6 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Service;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookCreateRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookPatchRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
@@ -378,15 +379,17 @@ class BookServiceTest {
                 .books(new ArrayList<>())
                 .build();
 
-        Map<String, Object> input = new HashMap<>();
-        input.put("title", "1984");
-        input.put("author", orwell);
-        input.put("gender", "FICTION");          // nombre del enum Genre, como String
-        input.put("editorial", "Secker & Warburg");
-        input.put("yearOfPublication", 1949);
+        BookPatchRequest input = BookPatchRequest.builder()
+                .title("1984")
+                .authorId(orwell.getId())
+                .gender(Genre.FICTION)
+                .editorial("Secker & Warburg")
+                .yearOfPublication(1949)
+                .build();
 
         //when
         when(repoBook.findById(1L)).thenReturn(Optional.of(book));
+        when(repoAuthor.findById(orwell.getId())).thenReturn(Optional.of(orwell));
         when(repoBook.save(any(Book.class))).thenAnswer(inv -> inv.getArgument(0));
         when(mapper.toBookResponse(any(Book.class))).thenReturn(response);
 
@@ -407,6 +410,11 @@ class BookServiceTest {
 
     @Test
     void patchBookById_shouldReturnException_whenBookIdNotExist(){
+        when(repoBook.findById(1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> underTest.patchBookById(1L, BookPatchRequest.builder().build()))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining("Book with id: 1 not found");
 
     }
 
@@ -421,15 +429,17 @@ class BookServiceTest {
                 .books(new ArrayList<>())
                 .build();
 
-        Map<String, Object> input = new HashMap<>();
-        input.put("title", "1984");
-        input.put("author", orwell);
-        input.put("gender", "DYSTOPIAN");
-        input.put("editorial", "Secker & Warburg");
-        input.put("yearOfPublication", 1949);
+        BookPatchRequest input = BookPatchRequest.builder()
+                .title("1984")
+                .authorId(orwell.getId())
+                .gender(Genre.DYSTOPIAN)
+                .editorial("Secker & Warburg")
+                .yearOfPublication(1949)
+                .build();
 
         //when
         when(repoBook.findByTitle("Fahrenheit 451")).thenReturn(Optional.of(book));
+        when(repoAuthor.findById(orwell.getId())).thenReturn(Optional.of(orwell));
         when(repoBook.save(any(Book.class))).thenAnswer(inv -> inv.getArgument(0));
         when(mapper.toBookResponse(any(Book.class))).thenReturn(response);
 
@@ -456,11 +466,11 @@ class BookServiceTest {
     void patchBookById_shouldReturnException_whenBookNameNotExist(){
         //given
         String name = "name";
-        Map<String,Object> update = new HashMap<>();
         when(repoBook.findByTitle(any(String.class))).thenReturn(Optional.empty());
 
         //when + then
-        assertThatThrownBy(() -> underTest.patchBookByName(name,update)).isInstanceOf(NotFoundException.class)
+        assertThatThrownBy(() -> underTest.patchBookByName(name, BookPatchRequest.builder().build()))
+                .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("Book with title: "+name+" not found");
     }
 

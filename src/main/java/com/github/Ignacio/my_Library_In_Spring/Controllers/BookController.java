@@ -1,6 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Controllers;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookCreateRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookPatchRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
@@ -14,7 +15,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Controller responsible for handling book-related requests.
@@ -117,12 +117,12 @@ public class BookController {
      * Partially updates a book by its ID.
      *
      * @param id the ID of the book to be updated
-     * @param update a map containing the fields to be updated
+     * @param update the optional book fields to update
      * @return ResponseEntity containing the updated book details
      */
     @PatchMapping("/{id}")
-    public ResponseEntity<?> patchBook(@PathVariable Long id,@RequestBody Map<String,Object> update){
-        logger.info("Partially updating book ID: {} with fields: {}", id, update.keySet());
+    public ResponseEntity<?> patchBook(@PathVariable Long id, @Valid @RequestBody BookPatchRequest update){
+        logger.info("Partially updating book ID: {}", id);
         BookResponse response = service.patchBookById(id,update);
         logger.info("Book ID: {} updated successfully", id);
         return ResponseEntity.ok(response);
@@ -132,12 +132,12 @@ public class BookController {
      * Partially updates a book by its name.
      *
      * @param name the name of the book to be updated
-     * @param update a map containing the fields to be updated
+     * @param update the optional book fields to update
      * @return ResponseEntity containing the updated book details
      */
     @PatchMapping("/name/{name}")
-    public ResponseEntity<?> patchBookName(@PathVariable String name,@RequestBody Map<String,Object> update){
-        logger.info("Partially updating book by name: {} with fields: {}", name, update.keySet());
+    public ResponseEntity<?> patchBookName(@PathVariable String name, @Valid @RequestBody BookPatchRequest update){
+        logger.info("Partially updating book by name: {}", name);
         BookResponse response = service.patchBookByName(name,update);
         logger.info("Book '{}' updated successfully", name);
         return ResponseEntity.ok(response);

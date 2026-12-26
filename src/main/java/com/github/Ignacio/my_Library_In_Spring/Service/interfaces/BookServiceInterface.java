@@ -1,10 +1,10 @@
 package com.github.Ignacio.my_Library_In_Spring.Service.interfaces;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookCreateRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookPatchRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
 
-import java.util.Map;
 
 /**
  * Interface for Book Service defining book-related operations.
@@ -20,6 +20,6 @@ public interface BookServiceInterface {
     BookResponse putBookById(Long id,BookRequest update);
     BookResponse putBookByName(String name,BookRequest update);
 
-    BookResponse patchBookById(Long id, Map<String, Object> input);
-    BookResponse patchBookByName(String name, Map<String, Object> input);
+    BookResponse patchBookById(Long id, BookPatchRequest input);
+    BookResponse patchBookByName(String name, BookPatchRequest input);
 }

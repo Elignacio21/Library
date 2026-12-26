@@ -1,6 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Service;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorPatchRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Author;
@@ -17,7 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Service class for managing authors in the library system.
@@ -167,28 +167,20 @@ public class AuthorService implements AuthorServiceInterface {
     }
 
     /**
-     * Applies a patch to an Author entity based on the provided key-value pair.
+     * Applies the supplied optional fields to an author entity.
      *
      * @param author the Author entity to be patched
-     * @param key the field name to be updated
-     * @param value the new value for the specified field
-     * @throws IllegalArgumentException if the specified field is not found
+     * @param updates the optional author fields to apply
      */
-    private void applyPatch(Author author,String key,Object value){
-        switch (key){
-            case "name" : if(value instanceof String){
-                author.setName((String) value);
-            }break;
-
-            case "biography": if (value instanceof String){
-                author.setBiography((String) value);
-            }break;
-
-            case "nationality": if(value instanceof String){
-                author.setNationality((String) value);
-            }break;
-
-            default: throw  new IllegalArgumentException("Field "+key +"not found");
+    private void applyPatch(Author author, AuthorPatchRequest updates) {
+        if (updates.getName() != null) {
+            author.setName(updates.getName());
+        }
+        if (updates.getBiography() != null) {
+            author.setBiography(updates.getBiography());
+        }
+        if (updates.getNationality() != null) {
+            author.setNationality(updates.getNationality());
         }
     }
 
@@ -196,23 +188,20 @@ public class AuthorService implements AuthorServiceInterface {
      * Patches an existing author by their ID with the provided updates.
      *
      * @param id the ID of the author to patch
-     * @param updates a map containing the fields to be updated and their new values
+     * @param updates the optional fields to be updated
      * @return an AuthorResponse object representing the patched author
      * @throws NotFoundException if the author with the specified ID is not found
      */
     @Override
-    public AuthorResponse patchAuthorById(Long id, Map<String,Object> updates) {
-        logger.info("entering method patchAuthorById with id {}",id);
-        Author target = repoAuthor.findById(id).map(author -> {
-            updates.forEach((key,value) -> {
-                applyPatch(author,key,value);
-            });
-            return repoAuthor.save(author);
-        }).orElseThrow(()-> {
-            logger.error("author with id {} not found for parching",id);
-            return new NotFoundException("Author with id "+id+" not found for update");
+    public AuthorResponse patchAuthorById(Long id, AuthorPatchRequest updates) {
+        logger.info("entering method patchAuthorById with id {}", id);
+        Author author = repoAuthor.findById(id).orElseThrow(() -> {
+            logger.error("author with id {} not found for patching", id);
+            return new NotFoundException("Author with id " + id + " not found for update");
         });
-        logger.info("author with id {} patching successfully",id);
+        applyPatch(author, updates);
+        Author target = repoAuthor.save(author);
+        logger.info("author with id {} patching successfully", id);
         return mapper.toAuthorResponse(target);
     }
 
@@ -220,23 +209,20 @@ public class AuthorService implements AuthorServiceInterface {
      * Patches an existing author by their name with the provided updates.
      *
      * @param name the name of the author to patch
-     * @param updates a map containing the fields to be updated and their new values
+     * @param updates the optional fields to be updated
      * @return an AuthorResponse object representing the patched author
      * @throws NotFoundException if the author with the specified name is not found
      */
     @Override
-    public AuthorResponse patchAuthorByName(String name,Map<String,Object> updates) {
-        logger.info("entering to method patchAuthorByName with name {}",name);
-        Author target = repoAuthor.findByName(name).map(author -> {
-            updates.forEach((key,value) -> {
-                applyPatch(author,key,value);
-            });
-            return repoAuthor.save(author);
-        }).orElseThrow(()-> {
-            logger.error("author with name {} not found for patching",name);
-            return new NotFoundException("Author with name "+name+" not found for update");
+    public AuthorResponse patchAuthorByName(String name, AuthorPatchRequest updates) {
+        logger.info("entering to method patchAuthorByName with name {}", name);
+        Author author = repoAuthor.findByName(name).orElseThrow(() -> {
+            logger.error("author with name {} not found for patching", name);
+            return new NotFoundException("Author with name " + name + " not found for update");
         });
-        logger.info("author with name {} patching successfully",name);
+        applyPatch(author, updates);
+        Author target = repoAuthor.save(author);
+        logger.info("author with name {} patching successfully", name);
         return mapper.toAuthorResponse(target);
     }
 

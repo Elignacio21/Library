@@ -2,6 +2,7 @@ package com.github.Ignacio.my_Library_In_Spring.Service;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserPublicResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserPatchRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
@@ -20,9 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -337,9 +336,10 @@ class UserServiceTest {
     @Test
     void patchUserById() {
         //given
-        Map<String, Object> updates = new HashMap<>();
-        updates.put("username", "patchedUser");
-        updates.put("password", "patchedPass123");
+        UserPatchRequest updates = UserPatchRequest.builder()
+                .username("patchedUser")
+                .password("patchedPass123")
+                .build();
 
         when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
         when(repositoryUser.findUserByName("patchedUser")).thenReturn(Optional.empty());
@@ -365,7 +365,7 @@ class UserServiceTest {
     @Test
     void patchUserById_shouldReturnException_whenUserIdNotExist() {
         //given
-        Map<String, Object> updates = Map.of("username", "patchedUser");
+        UserPatchRequest updates = UserPatchRequest.builder().username("patchedUser").build();
         when(repositoryUser.findById(1L)).thenReturn(Optional.empty());
 
         //when + then
@@ -378,7 +378,7 @@ class UserServiceTest {
     @Test
     void patchUserById_shouldThrowException_whenPasswordTooShort() {
         //given
-        Map<String, Object> updates = Map.of("password", "1234");
+        UserPatchRequest updates = UserPatchRequest.builder().password("1234").build();
         when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
 
         //when + then
@@ -389,18 +389,6 @@ class UserServiceTest {
         verify(repositoryUser, never()).save(any());
     }
 
-    @Test
-    void patchUserById_shouldThrowException_whenFieldIsInvalid() {
-        //given
-        Map<String, Object> updates = Map.of("email", "new@gmail.com");
-        when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
-
-        //when + then
-        assertThatThrownBy(() -> underTest.patchUserById(1L, updates))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Field email not found");
-        verify(repositoryUser, never()).save(any());
-    }
 
     @Test
     void getUsersPenalized() {

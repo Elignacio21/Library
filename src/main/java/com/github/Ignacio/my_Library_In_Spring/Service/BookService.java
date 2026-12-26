@@ -2,6 +2,7 @@ package com.github.Ignacio.my_Library_In_Spring.Service;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.*;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookCreateRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookPatchRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
@@ -16,14 +17,12 @@ import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryAuthor;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.BookServiceInterface;
-import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Service class for managing books in the library system.
@@ -245,63 +244,50 @@ public class BookService implements BookServiceInterface {
     }
 
     /**
-     * Applies a patch to a book entity based on the provided key-value pair.
+     * Applies the supplied optional fields to a book entity.
      *
-     * @param book  the Book entity to be patched
-     * @param key   the field name to be updated
-     * @param value the new value for the specified field
-     * @throws IllegalArgumentException if the specified field is not found
+     * @param book the Book entity to be patched
+     * @param update the optional book fields to apply
      */
-    private void applyPatch(@Valid Book book,String key,Object value){
-        switch (key){
-            case "title" : if(value instanceof String){
-                book.setTitle((String) value);
-            }
-                break;
-            case "author" : if(value instanceof Author){
-                book.setAuthor((Author) value);
-            }
-                break;
-            case "gender" : if(value instanceof String){
-                book.setGender(Genre.valueOf((String) value));
-            }
-                break;
-            case "yearOfPublication": if(value instanceof Number){
-                book.setYearOfPublication(((Number) value).intValue());
-            }
-                break;
-            case "editorial" : if(value instanceof String){
-                book.setEditorial((String) value);
-            }
-                break;
-
-            default:throw  new IllegalArgumentException("Field "+key +"not found");
-
+    private void applyPatch(Book book, BookPatchRequest update) {
+        if (update.getTitle() != null) {
+            book.setTitle(update.getTitle());
         }
-
+        if (update.getAuthorId() != null &&
+                (book.getAuthor() == null || !update.getAuthorId().equals(book.getAuthor().getId()))) {
+            Author author = repoAuthor.findById(update.getAuthorId())
+                    .orElseThrow(() -> new NotFoundException("Author with id: " + update.getAuthorId() + " not found"));
+            book.setAuthor(author);
+        }
+        if (update.getGender() != null) {
+            book.setGender(update.getGender());
+        }
+        if (update.getYearOfPublication() != null) {
+            book.setYearOfPublication(update.getYearOfPublication());
+        }
+        if (update.getEditorial() != null) {
+            book.setEditorial(update.getEditorial());
+        }
     }
 
     /**
      * Patches a book by its ID with the provided key-value pairs.
      *
      * @param id    the ID of the book to be patched
-     * @param input a map containing the fields to be updated and their new values
+     * @param input the optional fields to be updated
      * @return a BookResponse object representing the patched book
      * @throws NotFoundException if the book with the specified ID is not found
      */
     @Override
-    public BookResponse patchBookById(Long id, Map<String, Object> input) {
-        logger.info("patching book with id : {}",id);
-        Book bookUpdate = repoBook.findById(id).map(book -> {
-            input.forEach((key,value)->{
-                applyPatch(book,key,value);
-            });
-            return repoBook.save(book);
-        }).orElseThrow(() -> {
-            logger.error("Book with id {} not found for patching",id);
-            return new NotFoundException("Book with id: "+id+" not found");
+    public BookResponse patchBookById(Long id, BookPatchRequest input) {
+        logger.info("patching book with id : {}", id);
+        Book book = repoBook.findById(id).orElseThrow(() -> {
+            logger.error("Book with id {} not found for patching", id);
+            return new NotFoundException("Book with id: " + id + " not found");
         });
-        logger.info("Book with id {} patching successfully",id);
+        applyPatch(book, input);
+        Book bookUpdate = repoBook.save(book);
+        logger.info("Book with id {} patching successfully", id);
         return mapper.toBookResponse(bookUpdate);
     }
 
@@ -309,20 +295,18 @@ public class BookService implements BookServiceInterface {
      * Patches a book by its title with the provided key-value pairs.
      *
      * @param title the title of the book to be patched
-     * @param input a map containing the fields to be updated and their new values
+     * @param input the optional fields to be updated
      * @return a BookResponse object representing the patched book
      * @throws NotFoundException if the book with the specified title is not found
      */
     @Override
-    public BookResponse patchBookByName(String title, Map<String, Object> input) {
-        logger.info("patching book with title : {}",title);
-        Book bookUpdate = repoBook.findByTitle(title).map(book -> {
-            input.forEach((key,value)->{
-                applyPatch(book,key,value);
-            });
-            return repoBook.save(book);
-        }).orElseThrow(() -> new NotFoundException("Book with title: "+title+" not found"));
-        logger.info("Book with title {} patching successfully",title);
+    public BookResponse patchBookByName(String title, BookPatchRequest input) {
+        logger.info("patching book with title : {}", title);
+        Book book = repoBook.findByTitle(title)
+                .orElseThrow(() -> new NotFoundException("Book with title: " + title + " not found"));
+        applyPatch(book, input);
+        Book bookUpdate = repoBook.save(book);
+        logger.info("Book with title {} patching successfully", title);
         return mapper.toBookResponse(bookUpdate);
     }
 

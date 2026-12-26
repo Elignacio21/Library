@@ -1,6 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Controllers;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorRequest;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorPatchRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.author.AuthorResponse;
 import com.github.Ignacio.my_Library_In_Spring.Service.AuthorService;
 import jakarta.validation.Valid;
@@ -12,7 +13,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Controller responsible for handling author-related requests.
@@ -118,12 +118,12 @@ public class AuthorController {
      * Partially updates an existing author by their ID.
      *
      * @param id      the ID of the author to update
-     * @param updates a map of fields to update
+     * @param updates the optional author fields to update
      * @return ResponseEntity containing the updated author details
      */
     @PatchMapping("/{id}")
     public ResponseEntity<AuthorResponse> patchAuthorById(@PathVariable Long id,
-                                                          @RequestBody Map<String, Object> updates) {
+                                                          @Valid @RequestBody AuthorPatchRequest updates) {
         logger.info("Request to patch author by id: {}", id);
         AuthorResponse response = service.patchAuthorById(id, updates);
         return ResponseEntity.ok(response);
@@ -133,12 +133,12 @@ public class AuthorController {
      * Partially updates an existing author by their name.
      *
      * @param name    the name of the author to update
-     * @param updates a map of fields to update
+     * @param updates the optional author fields to update
      * @return ResponseEntity containing the updated author details
      */
     @PatchMapping("/name/{name}")
     public ResponseEntity<AuthorResponse> patchAuthorByName(@PathVariable String name,
-                                                            @RequestBody Map<String, Object> updates) {
+                                                            @Valid @RequestBody AuthorPatchRequest updates) {
         logger.info("Request to patch author by name: {}", name);
         AuthorResponse response = service.patchAuthorByName(name, updates);
         return ResponseEntity.ok(response);

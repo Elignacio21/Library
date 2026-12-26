@@ -2,6 +2,7 @@ package com.github.Ignacio.my_Library_In_Spring.Service;
 
 import com.github.Ignacio.my_Library_In_Spring.DTOs.Mapper;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserPublicResponse;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserPatchRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
@@ -11,7 +12,6 @@ import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.Una
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.UserServiceInterface;
-import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +20,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Service class for managing user-related operations.
@@ -178,37 +177,27 @@ public class UserService implements UserServiceInterface {
     }
 
     /**
-     * Applies a single patch update to a User entity.
+     * Applies the supplied optional fields to a user entity.
      *
-     * @param user  The User entity to be patched.
-     * @param key   The field name to be updated.
-     * @param value The new value for the specified field.
-     * @throws IllegalArgumentException if the field is invalid or the value is not acceptable.
+     * @param user the User entity to be patched
+     * @param update the optional user fields to apply
      */
-
-    private void applyUserPatch(@Valid User user, String key, Object value) {
-        switch (key) {
-            case "username":
-                if (value instanceof String && !((String) value).isBlank()) {
-                    ensureUsernameIsFree((String) value, user.getId());
-                    logger.debug("Patching username for user ID {}", user.getId());
-                    user.setName((String) value);
-                }
-                break;
-            case "password":
-                if (value instanceof String password) {
-                    if (password.length() >= 5) {
-                        logger.debug("Patching password for user ID {}", user.getId());
-                        user.setPassword(passwordEncoder.encode(password));
-                    } else {
-                        logger.warn("Password update rejected: too short for user ID {}", user.getId());
-                        throw new IllegalArgumentException("Password must be at least 5 characters long");
-                    }
-                }
-                break;
-            default:
-                logger.error("Invalid patch field '{}' for user ID {}", key, user.getId());
-                throw new IllegalArgumentException("Field " + key + " not found");
+    private void applyUserPatch(User user, UserPatchRequest update) {
+        if (update.getUsername() != null) {
+            if (update.getUsername().isBlank()) {
+                throw new IllegalArgumentException("Username must not be blank");
+            }
+            ensureUsernameIsFree(update.getUsername(), user.getId());
+            logger.debug("Patching username for user ID {}", user.getId());
+            user.setName(update.getUsername());
+        }
+        if (update.getPassword() != null) {
+            if (update.getPassword().length() < 5) {
+                logger.warn("Password update rejected: too short for user ID {}", user.getId());
+                throw new IllegalArgumentException("Password must be at least 5 characters long");
+            }
+            logger.debug("Patching password for user ID {}", user.getId());
+            user.setPassword(passwordEncoder.encode(update.getPassword()));
         }
     }
 
@@ -216,28 +205,26 @@ public class UserService implements UserServiceInterface {
      * Partially updates a user by their ID with the provided patch data.
      *
      * @param id     The ID of the user to patch.
-     * @param update A map containing the fields to be updated and their new values.
+     * @param update The optional fields to be updated.
      * @return A UserPublicResponse object representing the patched user.
      * @throws NotFoundException if the user with the specified ID is not found.
      */
     @Override
-    public UserPublicResponse patchUserById(Long id, Map<String, Object> update) {
+    public UserPublicResponse patchUserById(Long id, UserPatchRequest update) {
         logger.info("Patching user with ID {}", id);
 
-        User userUpdate = repositoryUser.findById(id).map(user -> {
-            update.forEach((key, value) -> applyUserPatch(user, key, value));
-            return repositoryUser.save(user);
-        }).orElseThrow(() -> {
+        User user = repositoryUser.findById(id).orElseThrow(() -> {
             logger.error("User with ID {} not found for patching", id);
             return new NotFoundException("User with id: " + id + " not found");
         });
-
+        applyUserPatch(user, update);
+        User userUpdate = repositoryUser.save(user);
         logger.info("User with ID {} patched successfully", id);
         return mapper.toUserPublicResponse(userUpdate);
     }
 
     public UserPublicResponse patchUserById(Long id,
-                                            Map<String, Object> update,
+                                            UserPatchRequest update,
                                             String requesterEmail,
                                             boolean admin) {
         User user = repositoryUser.findById(id)
@@ -247,7 +234,7 @@ public class UserService implements UserServiceInterface {
             throw new UnauthorizedUserException("You can only patch your own user profile");
         }
 
-        update.forEach((key, value) -> applyUserPatch(user, key, value));
+        applyUserPatch(user, update);
         User savedUser = repositoryUser.save(user);
         return mapper.toUserPublicResponse(savedUser);
     }
