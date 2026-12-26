@@ -7,6 +7,7 @@ import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.ConflictException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
+import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,9 @@ class UserServiceTest {
 
     @Mock
     private RepositoryUser repositoryUser;
+
+    @Mock
+    private RepositoryLoan repositoryLoan;
 
     @Mock
     private Mapper mapper;
@@ -243,6 +247,18 @@ class UserServiceTest {
         assertThatThrownBy(() -> underTest.deleteUserById(1L))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("User not exist");
+        verify(repositoryUser, never()).delete(any());
+    }
+
+    @Test
+    void deleteUserById_shouldThrowConflict_whenUserHasLoans() {
+        when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
+        when(repositoryLoan.existsByUserId(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> underTest.deleteUserById(1L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("has associated loans and cannot be deleted");
+
         verify(repositoryUser, never()).delete(any());
     }
 

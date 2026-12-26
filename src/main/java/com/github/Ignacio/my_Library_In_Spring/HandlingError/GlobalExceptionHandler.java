@@ -281,4 +281,19 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(result);
     }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiError> unexpectedException(Exception ex, HttpServletRequest request) {
+        logger.error("Unexpected exception while processing request {}", request.getRequestURI(), ex);
+
+        ApiError result = ApiError.builder()
+                .code(HttpStatus.INTERNAL_SERVER_ERROR.value())
+                .type("INTERNAL_SERVER_ERROR")
+                .message("An unexpected error occurred")
+                .path(request.getRequestURI())
+                .time(LocalDateTime.now())
+                .build();
+
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(result);
+    }
 }
