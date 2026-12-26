@@ -1,6 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Controllers;
 
 import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
+import com.github.Ignacio.my_Library_In_Spring.Entity.Loan;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
@@ -20,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -184,5 +186,29 @@ class UserControllerIntegrationTest {
         User updatedTarget = repositoryUser.findById(target.getId()).orElseThrow();
         Assertions.assertThat(updatedTarget.getName()).isEqualTo("admin-updated-target");
         Assertions.assertThat(passwordEncoder.matches("admin-changed-password", updatedTarget.getPassword())).isTrue();
+    }
+
+    @Test
+    void preventsDeletingUserWithLoans() throws Exception {
+        String token = tokenHelper.issueToken(Role.ROLE_ADMIN, "deleter");
+        User target = repositoryUser.save(User.builder()
+                .name("user-with-loan")
+                .email("user-with-loan@example.com")
+                .password("integration-password")
+                .roles(List.of(Role.ROLE_USER))
+                .isPenalized(false)
+                .build());
+        repositoryLoan.save(Loan.builder()
+                .user(target)
+                .stock(1)
+                .build());
+
+        mockMvc.perform(delete("/users/{id}", target.getId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(409))
+                .andExpect(jsonPath("$.type").value("CONFLICT"));
+
+        Assertions.assertThat(repositoryUser.existsById(target.getId())).isTrue();
     }
 }

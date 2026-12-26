@@ -8,6 +8,7 @@ import com.github.Ignacio.my_Library_In_Spring.Entity.User;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.ConflictException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.NotFoundException;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.UnauthorizedUserException;
+import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.UserServiceInterface;
 import jakarta.validation.Valid;
@@ -33,6 +34,9 @@ public class UserService implements UserServiceInterface {
 
     @Autowired
     private RepositoryUser repositoryUser;
+
+    @Autowired
+    private RepositoryLoan repositoryLoan;
 
     @Autowired
     private Mapper mapper;
@@ -133,6 +137,9 @@ public class UserService implements UserServiceInterface {
         logger.info("Attempting to delete user with ID {}", id);
 
         return repositoryUser.findById(id).map(user -> {
+            if (repositoryLoan.existsByUserId(id)) {
+                throw new ConflictException("User with id: " + id + " has associated loans and cannot be deleted");
+            }
             repositoryUser.delete(user);
             logger.info("User with ID {} deleted successfully", id);
             return true;
