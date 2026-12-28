@@ -160,13 +160,15 @@ class BookServiceTest {
 
 
     @Test
-    void getAllBooks_shouldReturnException_whenListIsEmpty(){
+    void getAllBooks_shouldReturnEmptyList_whenNoBooksExist(){
         //given
         when(repoBook.findAll()).thenReturn(Collections.emptyList());
-        //then + when
-        assertThatThrownBy(() -> underTest.getAllBooks())
-                .isInstanceOf(NotBooksAvailableException.class)
-                .hasMessageContaining("Book not available");
+
+        //when
+        List<BookResponse> result = underTest.getAllBooks();
+
+        //then
+        assertTrue(result.isEmpty());
     }
 
     @Test

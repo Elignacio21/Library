@@ -31,16 +31,12 @@ public class BookController {
     /**
      * Retrieves all books.
      *
-     * @return ResponseEntity containing the list of books or no content status
+     * @return ResponseEntity containing the list of books
      */
     @GetMapping
-    public ResponseEntity<?> getAllBooks(){
+    public ResponseEntity<List<BookResponse>> getAllBooks(){
         logger.info("Requesting all books");
         List<BookResponse> list = service.getAllBooks();
-        if(list.isEmpty()){
-            logger.warn("No books found in database");
-            return ResponseEntity.noContent().build();
-        }
         logger.info("Found {} books", list.size());
         return ResponseEntity.ok(list);
     }

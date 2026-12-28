@@ -126,6 +126,26 @@ class LoanControllerIntegrationTest {
     }
 
     @Test
+    void returnsEmptyArrayWhenUserHasNoLoans() throws Exception {
+        String ownerToken = tokenHelper.issueToken(Role.ROLE_USER, "loan-owner");
+        User owner = userByEmail("integration-role_user-loan-owner@example.com");
+
+        mockMvc.perform(get("/loans/getLoansByUserId/{id}", owner.getId())
+                        .header("Authorization", bearer(ownerToken)))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().json("[]"));
+    }
+
+    @Test
+    void returnsNotFoundWhenUserIdForLoanListDoesNotExist() throws Exception {
+        String adminToken = tokenHelper.issueToken(Role.ROLE_ADMIN, "loan-admin");
+
+        mockMvc.perform(get("/loans/getLoansByUserId/{id}", -1L)
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void deniesDifferentUserAccessToLoanReadById() throws Exception {
         User owner = createUser("read-owner", "read-owner@example.com", Role.ROLE_USER);
         String otherToken = tokenHelper.issueToken(Role.ROLE_USER, "read-other");

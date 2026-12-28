@@ -49,15 +49,10 @@ public class BookService implements BookServiceInterface {
      * Retrieves all books from the repository.
      *
      * @return a list of BookResponse objects representing all books
-     * @throws NotBooksAvailableException if no books are available
      */
     public List<BookResponse> getAllBooks(){
         logger.info("entering the method getAllBooks");
         List<BookResponse> list = repoBook.findAll().stream().map(elem -> mapper.toBookResponse(elem)).toList();
-        if(list.isEmpty()){
-            logger.warn("there are not books show");
-            throw new NotBooksAvailableException("Book not available");
-        }
         logger.info("books Retrieved {} :",list.size());
         return list;
     }
