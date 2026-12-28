@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -24,27 +25,39 @@ public class PenaltyService {
     @Autowired
     private RepositoryUser repositoryUser;
 
+    @Autowired
+    private Clock clock;
+
     /**
      * Scheduled method to check for overdue loans and apply penalties to users.
      * Also removes penalties from users whose penalty period has expired.
+     * A penalty lasts five days from the first check that detects an overdue loan, and each loan
+     * triggers this penalty only once.
      * This method runs every day at midnight.
      */
     @Scheduled(cron = "0 0 0 * * *")
     @Transactional
     public void checkPenalties() {
-        List<Loan> loans = repositoryLoan.findOverdueLoans(LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<Loan> loans = repositoryLoan.findOverdueLoans(now);
 
         for(Loan loan : loans) {
-
+            if (loan.isPenaltyApplied()) {
+                continue;
+            }
             User user = loan.getUser();
-            LocalDateTime returnDate = loan.getReturnDate();
-            user.setPenalized(true);
-            user.setPenalityDate(returnDate.plusDays(5));
-            loan.setReturnDate(returnDate.plusDays(2));
+            LocalDateTime penaltyEnd = now.plusDays(5);
+            if (!user.isPenalized() || user.getPenalityDate() == null
+                    || user.getPenalityDate().isBefore(penaltyEnd)) {
+                user.setPenalized(true);
+                user.setPenalityDate(penaltyEnd);
+                repositoryUser.save(user);
+            }
+            loan.setPenaltyApplied(true);
             repositoryLoan.save(loan);
         }
 
-        List<User> users = repositoryUser.findUsersToRemovePenalty(LocalDateTime.now());
+        List<User> users = repositoryUser.findUsersToRemovePenalty(now);
 
         for(User user : users) {
             user.setPenalized(false);

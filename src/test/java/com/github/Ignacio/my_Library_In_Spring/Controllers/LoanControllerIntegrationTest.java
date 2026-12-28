@@ -215,7 +215,8 @@ class LoanControllerIntegrationTest {
         mockMvc.perform(get("/loans/{id}", loan.getId())
                         .header("Authorization", bearer(adminToken)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(loan.getId()));
+                .andExpect(jsonPath("$.id").value(loan.getId()))
+                .andExpect(jsonPath("$.dueDate").isNotEmpty());
 
         mockMvc.perform(get("/loans/getLoansByUserId/{id}", owner.getId())
                         .header("Authorization", bearer(adminToken)))
@@ -225,14 +226,16 @@ class LoanControllerIntegrationTest {
         mockMvc.perform(patch("/loans/{id}", loan.getId())
                         .header("Authorization", bearer(adminToken)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.returned").value(true));
+                .andExpect(jsonPath("$.returned").value(true))
+                .andExpect(jsonPath("$.returnedAt").isNotEmpty());
 
         mockMvc.perform(patch("/loans/returnMultipleLoans")
                         .header("Authorization", bearer(adminToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("[" + multipleLoan.getId() + "]"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].returned").value(true));
+                .andExpect(jsonPath("$[0].returned").value(true))
+                .andExpect(jsonPath("$[0].returnedAt").isNotEmpty());
     }
 
     @Test
@@ -321,7 +324,7 @@ class LoanControllerIntegrationTest {
                 .book(book)
                 .user(owner)
                 .stock(1)
-                .returnDate(LocalDateTime.now().plusDays(10))
+                .dueDate(LocalDateTime.now().plusDays(10))
                 .returned(false)
                 .build());
     }

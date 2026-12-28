@@ -34,6 +34,6 @@ public interface  RepositoryUser extends JpaRepository<User,Long> {
     @Query("SELECT u FROM User u WHERE u.isPenalized IS FALSE")
     List<User> findUserByIsNotPenalized();
 
-    @Query("SELECT u FROM User u WHERE u.penalityDate < :CURRENT_DATE AND u.isPenalized IS TRUE")
+    @Query("SELECT u FROM User u WHERE u.penalityDate <= :CURRENT_DATE AND u.isPenalized IS TRUE")
     List<User> findUsersToRemovePenalty(@Param("CURRENT_DATE") LocalDateTime CURRENT_DATE);
 }

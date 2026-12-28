@@ -28,7 +28,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -36,7 +39,6 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -58,6 +60,9 @@ class LoanServiceTest {
 
     @Mock
     private RepositoryBook repositoryBook;
+
+    @Mock
+    private Clock clock;
 
     @InjectMocks
     private LoanService underTest;
@@ -115,7 +120,6 @@ class LoanServiceTest {
                 .book(book)
                 .user(user)
                 .loanDate(LocalDateTime.of(2026, 12, 1, 10, 0))
-                .returnDate(LocalDateTime.of(2026, 12, 11, 10, 0))
                 .returned(false)
                 .build();
 
@@ -127,7 +131,8 @@ class LoanServiceTest {
                 .book(new SimplyBook(book.getId(), book.getTitle()))
                 .user(new SimplyUser(user.getId(), user.getName()))
                 .loanDate(loan.getLoanDate())
-                .returnDate(loan.getReturnDate())
+                .dueDate(loan.getLoanDate().plusDays(10))
+                .returnedAt(loan.getReturnedAt())
                 .returned(loan.isReturned())
                 .build();
     }
@@ -151,7 +156,7 @@ class LoanServiceTest {
         verify(mapper).toLoanResponse(loan);
 
         assertEquals(8, bookCaptor.getValue().getAvailableCopies());
-        assertNotNull(loanCaptor.getValue().getReturnDate());
+        assertEquals(loanCaptor.getValue().getLoanDate().plusDays(10), loanCaptor.getValue().getDueDate());
         assertThat(result).usingRecursiveComparison().isEqualTo(loanResponse);
     }
 
@@ -292,6 +297,9 @@ class LoanServiceTest {
 
     @Test
     void returnLoan() {
+        when(clock.instant()).thenReturn(Instant.parse("2026-12-14T10:00:00Z"));
+        when(clock.getZone()).thenReturn(ZoneOffset.UTC);
+
         //given
         when(repositoryLoan.findById(1L)).thenReturn(Optional.of(loan));
         when(repositoryBook.save(any(Book.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -306,6 +314,7 @@ class LoanServiceTest {
         verify(repositoryLoan).save(loanCaptor.capture());
 
         assertTrue(loanCaptor.getValue().isReturned());
+        assertEquals(LocalDateTime.of(2026, 12, 14, 10, 0), loanCaptor.getValue().getReturnedAt());
         assertEquals(12, bookCaptor.getValue().getAvailableCopies());
         assertThat(result).usingRecursiveComparison().isEqualTo(loanResponse);
     }
@@ -339,6 +348,9 @@ class LoanServiceTest {
 
     @Test
     void returnMultipleLoans() {
+        when(clock.instant()).thenReturn(Instant.parse("2026-12-14T10:00:00Z"));
+        when(clock.getZone()).thenReturn(ZoneOffset.UTC);
+
         //given
         Loan loan2 = Loan.builder()
                 .id(2L)
