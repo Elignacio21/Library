@@ -20,7 +20,8 @@ public interface RepositoryLoan extends JpaRepository<Loan,Long> {
     @Query("SELECT l FROM Loan l WHERE l.user.id = :userId")
     List<Loan> findLoansByUserId(@Param("userId") Long userId);
 
-    @Query("SELECT l FROM Loan l WHERE l.returnDate < :currentDate AND l.returned = false")
+    @Query("SELECT l FROM Loan l WHERE l.dueDate < :currentDate AND l.returned = false "
+            + "AND l.penaltyApplied = false")
     List<Loan> findOverdueLoans(@Param("currentDate") LocalDateTime currentDate);
 
     boolean  existsByBookIdAndReturnedFalse(Long bookId);

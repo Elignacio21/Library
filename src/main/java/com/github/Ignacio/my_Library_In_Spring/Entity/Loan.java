@@ -31,11 +31,27 @@ public class Loan {
         @JoinColumn(name ="user_id")
         private User user;
 
-        private LocalDateTime returnDate;
+        @Setter(AccessLevel.NONE)
+        @Column(name = "due_date", nullable = false, updatable = false)
+        private LocalDateTime dueDate;
+
+        @Column(name = "returned_at")
+        private LocalDateTime returnedAt;
+
+        @Builder.Default
+        @Column(name = "penalty_applied", nullable = false)
+        private boolean penaltyApplied = false;
 
         @Builder.Default
         private LocalDateTime loanDate = LocalDateTime.now();
 
         @Builder.Default
         private boolean returned = false;
+
+        @PrePersist
+        public void initializeDueDate() {
+                if (dueDate == null && loanDate != null) {
+                        dueDate = loanDate.plusDays(10);
+                }
+        }
 }

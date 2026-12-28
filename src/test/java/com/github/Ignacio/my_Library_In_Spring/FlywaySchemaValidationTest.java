@@ -22,7 +22,7 @@ class FlywaySchemaValidationTest {
     @Test
     void migrationCreatesSchemaMatchingEntities() {
         Integer appliedMigrations = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM \"flyway_schema_history\" WHERE \"version\" = '1' AND \"type\" = 'SQL'",
+                "SELECT COUNT(*) FROM \"flyway_schema_history\" WHERE \"version\" = '2' AND \"type\" = 'SQL'",
                 Integer.class
         );
 

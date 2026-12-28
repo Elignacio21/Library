@@ -183,7 +183,8 @@ public class Mapper {
                 .book(simplyBook)
                 .user(simplyUser)
                 .loanDate(loan.getLoanDate())
-                .returnDate(loan.getReturnDate())
+                .dueDate(loan.getDueDate())
+                .returnedAt(loan.getReturnedAt())
                 .returned(loan.isReturned())
                 .build();
     }

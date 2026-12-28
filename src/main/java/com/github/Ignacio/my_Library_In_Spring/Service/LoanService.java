@@ -24,6 +24,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,6 +47,9 @@ public class LoanService implements LoanServiceInterface {
     @Autowired
     private RepositoryBook repositoryBook;
 
+    @Autowired
+    private Clock clock;
+
 
     @Override
     @Transactional
@@ -63,7 +67,7 @@ public class LoanService implements LoanServiceInterface {
         Book book = loan.getBook();
 
         book.setAvailableCopies(book.getAvailableCopies() - request.getStock());
-        loan.setReturnDate(LocalDateTime.now().plusDays(10));
+        loan.initializeDueDate();
 
         repositoryBook.save(book);
         repositoryLoan.save(loan);
@@ -214,6 +218,7 @@ public class LoanService implements LoanServiceInterface {
 
         Book book = loan.getBook();
         loan.setReturned(true);
+        loan.setReturnedAt(LocalDateTime.now(clock));
         book.setAvailableCopies(book.getAvailableCopies() + loan.getStock());
 
         repositoryBook.save(book);

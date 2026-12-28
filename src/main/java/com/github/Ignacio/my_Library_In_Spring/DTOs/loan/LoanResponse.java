@@ -22,7 +22,8 @@ public class LoanResponse {
     private SimplyUser user;
 
     private LocalDateTime loanDate;
-    private LocalDateTime returnDate;
+    private LocalDateTime dueDate;
+    private LocalDateTime returnedAt;
     private boolean returned;
 
 

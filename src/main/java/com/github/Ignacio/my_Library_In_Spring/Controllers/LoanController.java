@@ -80,8 +80,8 @@ public class LoanController {
         LoanResponse result = service.returnLoan(id, authentication.getName(), isAdmin(authentication));
 
         logger.info("Loan ID: {} marked as returned successfully", id);
-        logger.debug("Return date for loan ID {}: {}",
-                id, result.getReturnDate());
+        logger.debug("Actual return date for loan ID {}: {}",
+                id, result.getReturnedAt());
 
         return ResponseEntity.ok(result);
     }
