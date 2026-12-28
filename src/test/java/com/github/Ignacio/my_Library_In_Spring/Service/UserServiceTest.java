@@ -155,14 +155,15 @@ class UserServiceTest {
     }
 
     @Test
-    void getAllUsers_shouldReturnException_whenListIsEmpty() {
+    void getAllUsers_shouldReturnEmptyList_whenNoUsersExist() {
         //given
         when(repositoryUser.findAll()).thenReturn(List.of());
 
-        //when + then
-        assertThatThrownBy(() -> underTest.getAllUsers())
-                .isInstanceOf(NotFoundException.class)
-                .hasMessageContaining("List of users is empty");
+        //when
+        List<UserPublicResponse> result = underTest.getAllUsers();
+
+        //then
+        assertThat(result).isEmpty();
         verify(mapper, never()).toUserPublicResponse(any());
     }
 
@@ -407,14 +408,15 @@ class UserServiceTest {
     }
 
     @Test
-    void getUsersPenalized_shouldReturnException_whenListIsEmpty() {
+    void getUsersPenalized_shouldReturnEmptyList_whenNoUsersArePenalized() {
         //given
         when(repositoryUser.findUserByIsPenalized()).thenReturn(List.of());
 
-        //when + then
-        assertThatThrownBy(() -> underTest.getUsersPenalized())
-                .isInstanceOf(NotFoundException.class)
-                .hasMessageContaining("Not found Users with field 'isPenalized' = TRUE");
+        //when
+        List<UserPublicResponse> result = underTest.getUsersPenalized();
+
+        //then
+        assertThat(result).isEmpty();
     }
 
     @Test
@@ -433,13 +435,14 @@ class UserServiceTest {
     }
 
     @Test
-    void getUsersIsNotPenalized_shouldReturnException_whenListIsEmpty() {
+    void getUsersIsNotPenalized_shouldReturnEmptyList_whenNoUsersAreUnpenalized() {
         //given
         when(repositoryUser.findUserByIsNotPenalized()).thenReturn(List.of());
 
-        //when + then
-        assertThatThrownBy(() -> underTest.getUsersIsNotPenalized())
-                .isInstanceOf(NotFoundException.class)
-                .hasMessageContaining("Not found Users with field 'isPenalized' = FALSE");
+        //when
+        List<UserPublicResponse> result = underTest.getUsersIsNotPenalized();
+
+        //then
+        assertThat(result).isEmpty();
     }
 }

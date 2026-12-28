@@ -128,11 +128,6 @@ public class LoanController {
         List<LoanResponse> list = service.getLoansByUserId(id, authentication.getName(),
                 isAdmin(authentication));
 
-        if (list.isEmpty()) {
-            logger.warn("No loans found for user ID: {}", id);
-            return ResponseEntity.noContent().build();
-        }
-
         logger.info("Found {} loans for user ID: {}", list.size(), id);
         logger.debug("Loan IDs for user ID {}: {}", id, list.stream()
                 .map(LoanResponse::getId).toList());

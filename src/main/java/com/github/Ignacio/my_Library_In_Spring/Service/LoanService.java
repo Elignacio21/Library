@@ -297,6 +297,9 @@ public class LoanService implements LoanServiceInterface {
             if (!requester.getId().equals(userId)) {
                 throw new UnauthorizedUserException("You can only access your own loans");
             }
+        } else {
+            repositoryUser.findById(userId)
+                    .orElseThrow(() -> new NotFoundException("User with id: " + userId + " not found"));
         }
         return getLoansByUserId(userId);
     }

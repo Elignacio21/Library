@@ -34,17 +34,12 @@ public class UserController {
     /**
      * Retrieves all users.
      *
-     * @return ResponseEntity containing the list of users or no content status
+     * @return ResponseEntity containing the list of users
      */
     @GetMapping
-    public ResponseEntity<?> getAllUsers(){
+    public ResponseEntity<List<UserPublicResponse>> getAllUsers(){
         logger.info("Requesting all users");
         List<UserPublicResponse> list = service.getAllUsers();
-
-        if (list.isEmpty()) {
-            logger.warn("No users found in database");
-            return ResponseEntity.noContent().build();
-        }
 
         logger.info("Found {} users", list.size());
         return ResponseEntity.ok(list);

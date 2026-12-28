@@ -66,18 +66,12 @@ public class UserService implements UserServiceInterface {
      * Retrieves all users from the database.
      *
      * @return A list of UserPublicResponse objects representing all users.
-     * @throws NotFoundException if no users are found in the database.
      */
     @Override
     public List<UserPublicResponse> getAllUsers() {
         logger.info("Fetching all users");
 
         List<User> list = repositoryUser.findAll();
-
-        if (list.isEmpty()) {
-            logger.warn("No users found in the database");
-            throw new NotFoundException("List of users is empty");
-        }
 
         logger.debug("Fetched {} users from database", list.size());
         return list.stream().map(mapper::toUserPublicResponse).toList();
@@ -243,17 +237,11 @@ public class UserService implements UserServiceInterface {
      * Retrieves all penalized users from the database.
      *
      * @return A list of UserPublicResponse objects representing penalized users.
-     * @throws NotFoundException if no penalized users are found.
      */
     public List<UserPublicResponse> getUsersPenalized() {
         logger.info("Fetching all penalized users");
 
         List<User> list = repositoryUser.findUserByIsPenalized();
-
-        if (list.isEmpty()) {
-            logger.warn("No penalized users found");
-            throw new NotFoundException("Not found Users with field 'isPenalized' = TRUE");
-        }
 
         logger.debug("Fetched {} penalized users", list.size());
         return list.stream().map(mapper::toUserPublicResponse).toList();
@@ -263,17 +251,11 @@ public class UserService implements UserServiceInterface {
      * Retrieves all non-penalized users from the database.
      *
      * @return A list of UserPublicResponse objects representing non-penalized users.
-     * @throws NotFoundException if no non-penalized users are found.
      */
     public List<UserPublicResponse> getUsersIsNotPenalized() {
         logger.info("Fetching all non-penalized users");
 
         List<User> list = repositoryUser.findUserByIsNotPenalized();
-
-        if (list.isEmpty()) {
-            logger.warn("No non-penalized users found");
-            throw new NotFoundException("Not found Users with field 'isPenalized' = FALSE");
-        }
 
         logger.debug("Fetched {} non-penalized users", list.size());
         return list.stream().map(mapper::toUserPublicResponse).toList();
