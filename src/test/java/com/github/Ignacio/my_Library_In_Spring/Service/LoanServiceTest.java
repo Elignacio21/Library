@@ -141,11 +141,11 @@ class LoanServiceTest {
     void createLoan() {
         //given
         when(repositoryUser.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
-        when(mapper.toLoanEntity(loanRequest, user)).thenReturn(loan);
-        when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
+        when(repositoryBook.findById(book.getId())).thenReturn(Optional.of(book));
+        when(mapper.toLoanEntity(loanRequest, user, book)).thenReturn(loan);
         when(repositoryBook.save(any(Book.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(repositoryLoan.save(any(Loan.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(mapper.toLoanResponse(any(Loan.class))).thenReturn(loanResponse);
+        when(mapper.toLoanResponse(loan, book, user)).thenReturn(loanResponse);
 
         //when
         LoanResponse result = underTest.createLoan(loanRequest, user.getEmail());
@@ -153,7 +153,11 @@ class LoanServiceTest {
         //then
         verify(repositoryBook).save(bookCaptor.capture());
         verify(repositoryLoan).save(loanCaptor.capture());
-        verify(mapper).toLoanResponse(loan);
+        verify(mapper).toLoanEntity(loanRequest, user, book);
+        verify(mapper).toLoanResponse(loan, book, user);
+        verify(repositoryUser, times(1)).findByEmail(user.getEmail());
+        verify(repositoryUser, never()).findById(user.getId());
+        verify(repositoryBook, times(1)).findById(book.getId());
 
         assertEquals(8, bookCaptor.getValue().getAvailableCopies());
         assertEquals(loanCaptor.getValue().getLoanDate().plusDays(10), loanCaptor.getValue().getDueDate());
@@ -165,7 +169,7 @@ class LoanServiceTest {
         //given
         LoanRequest invalidStockRequest = new LoanRequest(1L, 0);
         when(repositoryUser.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
-        when(mapper.toLoanEntity(invalidStockRequest, user)).thenReturn(loan);
+        when(repositoryBook.findById(book.getId())).thenReturn(Optional.of(book));
 
         //when + then
         assertThatThrownBy(() -> underTest.createLoan(invalidStockRequest, user.getEmail()))
@@ -180,8 +184,7 @@ class LoanServiceTest {
         //given
         user.setPenalized(true);
         when(repositoryUser.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
-        when(mapper.toLoanEntity(loanRequest, user)).thenReturn(loan);
-        when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
+        when(repositoryBook.findById(book.getId())).thenReturn(Optional.of(book));
 
         //when + then
         assertThatThrownBy(() -> underTest.createLoan(loanRequest, user.getEmail()))
@@ -196,8 +199,7 @@ class LoanServiceTest {
         //given
         book.setAvailableCopies(0);
         when(repositoryUser.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
-        when(mapper.toLoanEntity(loanRequest, user)).thenReturn(loan);
-        when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
+        when(repositoryBook.findById(book.getId())).thenReturn(Optional.of(book));
 
         //when + then
         assertThatThrownBy(() -> underTest.createLoan(loanRequest, user.getEmail()))
@@ -212,8 +214,7 @@ class LoanServiceTest {
         //given
         LoanRequest excessRequest = new LoanRequest(1L, 15);
         when(repositoryUser.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
-        when(mapper.toLoanEntity(excessRequest, user)).thenReturn(loan);
-        when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
+        when(repositoryBook.findById(book.getId())).thenReturn(Optional.of(book));
 
         //when + then
         assertThatThrownBy(() -> underTest.createLoan(excessRequest, user.getEmail()))
@@ -233,11 +234,11 @@ class LoanServiceTest {
                 .build();
 
         when(repositoryUser.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
-        when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
-        when(mapper.toLoanEntity(any(LoanRequest.class), any(User.class))).thenReturn(loan);
+        when(repositoryBook.findById(book.getId())).thenReturn(Optional.of(book));
+        when(mapper.toLoanEntity(any(LoanRequest.class), any(User.class), any(Book.class))).thenReturn(loan);
         when(repositoryBook.save(any(Book.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(repositoryLoan.save(any(Loan.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(mapper.toLoanResponse(any(Loan.class))).thenReturn(loanResponse);
+        when(mapper.toLoanResponse(any(Loan.class), any(Book.class), any(User.class))).thenReturn(loanResponse);
 
         //when
         List<LoanResponse> result = underTest.createMultipleLoans(multipleRequest, user.getEmail());
@@ -245,7 +246,11 @@ class LoanServiceTest {
         //then
         assertEquals(2, result.size());
         verify(repositoryLoan, times(2)).save(any(Loan.class));
-        verify(mapper, times(2)).toLoanResponse(any(Loan.class));
+        verify(repositoryUser, times(1)).findByEmail(user.getEmail());
+        verify(repositoryUser, never()).findById(user.getId());
+        verify(repositoryBook, times(2)).findById(book.getId());
+        verify(mapper, times(2)).toLoanEntity(any(LoanRequest.class), any(User.class), any(Book.class));
+        verify(mapper, times(2)).toLoanResponse(any(Loan.class), any(Book.class), any(User.class));
     }
 
     @Test
@@ -258,12 +263,13 @@ class LoanServiceTest {
                 .build();
 
         when(repositoryUser.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
-        when(repositoryUser.findById(1L)).thenReturn(Optional.of(user));
 
         //when + then
         assertThatThrownBy(() -> underTest.createMultipleLoans(multipleRequest, user.getEmail()))
                 .isInstanceOf(UnauthorizedUserException.class)
                 .hasMessageContaining("Unauthorized user: account is penalized.");
+        verify(repositoryUser, never()).findById(user.getId());
+        verify(repositoryBook, never()).findById(any());
         verify(repositoryLoan, never()).save(any());
     }
 
