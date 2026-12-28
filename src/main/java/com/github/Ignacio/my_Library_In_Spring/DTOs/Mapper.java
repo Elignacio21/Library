@@ -174,6 +174,10 @@ public class Mapper {
         User user = repositoryUser.findById(loan.getUser().getId())
                 .orElseThrow(() -> new NotFoundException("Book with id "+loan.getBook().getId()+" for mapping"));
 
+        return toLoanResponse(loan, book, user);
+    }
+
+    public LoanResponse toLoanResponse(Loan loan, Book book, User user){
         SimplyBook simplyBook = new SimplyBook(book.getId(), book.getTitle());
         SimplyUser simplyUser = new SimplyUser(user.getId(),user.getName());
 
@@ -200,6 +204,10 @@ public class Mapper {
         Book book = repositoryBook.findById(loan.getBookId())
                 .orElseThrow(() -> new NotFoundException("Book with id "+loan.getBookId()+"for mapping"));
 
+        return toLoanEntity(loan, user, book);
+    }
+
+    public Loan toLoanEntity(LoanRequest loan, User user, Book book){
         return Loan.builder()
                 .stock(loan.getStock())
                 .book(book)

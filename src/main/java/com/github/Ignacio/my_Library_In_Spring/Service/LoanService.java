@@ -55,16 +55,16 @@ public class LoanService implements LoanServiceInterface {
     @Transactional
     public LoanResponse createLoan(LoanRequest request, String requesterEmail) {
         User requester = findRequester(requesterEmail);
-        return createLoan(request, requester);
+        Book book = findBook(request.getBookId());
+        isValidLoan(request, requester, book);
+        return createLoan(request, requester, book);
     }
 
-    private LoanResponse createLoan(LoanRequest request, User requester) {
+    private LoanResponse createLoan(LoanRequest request, User requester, Book book) {
         logger.info("Attempting to create loan for user ID {} and book ID {}",
-                requester.getId(), request.getBookId());
+                requester.getId(), book.getId());
 
-        Loan loan = mapper.toLoanEntity(request, requester);
-        isValidLoan(request, requester, loan.getBook());
-        Book book = loan.getBook();
+        Loan loan = mapper.toLoanEntity(request, requester, book);
 
         book.setAvailableCopies(book.getAvailableCopies() - request.getStock());
         loan.initializeDueDate();
@@ -75,19 +75,19 @@ public class LoanService implements LoanServiceInterface {
         logger.info("Loan created successfully for book '{}' (ID {})",
                 book.getTitle(), book.getId());
 
-        return mapper.toLoanResponse(loan);
+        return mapper.toLoanResponse(loan, book, requester);
     }
 
     private void isValidLoan(LoanRequest request, User requester, Book book) {
         logger.debug("Validating loan request for user ID {} and book ID {}",
-                requester.getId(), request.getBookId());
+                requester.getId(), book.getId());
 
         if (request.getStock() <= 0) {
             logger.warn("Invalid loan request: requested stock <= 0");
             throw new LoanValidationException("you must request 1 or more books");
         }
 
-        if (isPenalizedUser(requester.getId())) {
+        if (requester.isPenalized()) {
             logger.warn("Unauthorized loan attempt: user ID {} is penalized", requester.getId());
             throw new UnauthorizedUserException("Unauthorized user: account is penalized.");
         }
@@ -113,7 +113,7 @@ public class LoanService implements LoanServiceInterface {
         User requester = findRequester(requesterEmail);
         logger.info("Creating multiple loans for user ID {}", requester.getId());
 
-        if (isPenalizedUser(requester.getId())) {
+        if (requester.isPenalized()) {
             logger.warn("Unauthorized multiple loan attempt: user ID {} is penalized",
                     requester.getId());
             throw new UnauthorizedUserException("Unauthorized user: account is penalized.");
@@ -128,7 +128,9 @@ public class LoanService implements LoanServiceInterface {
             LoanRequest singleLoanRequest = new LoanRequest(
                     item.getBookId(),
                     item.getStock());
-            LoanResponse response = createLoan(singleLoanRequest, requester);
+            Book book = findBook(item.getBookId());
+            isValidLoan(singleLoanRequest, requester, book);
+            LoanResponse response = createLoan(singleLoanRequest, requester, book);
             result.add(response);
         }
 
@@ -312,6 +314,11 @@ public class LoanService implements LoanServiceInterface {
     private User findRequester(String email) {
         return repositoryUser.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("Authenticated user no longer exists"));
+    }
+
+    private Book findBook(Long bookId) {
+        return repositoryBook.findById(bookId)
+                .orElseThrow(() -> new NotFoundException("Book with id " + bookId + "for mapping"));
     }
 
     private void assertOwner(Loan loan, String requesterEmail, boolean admin) {
