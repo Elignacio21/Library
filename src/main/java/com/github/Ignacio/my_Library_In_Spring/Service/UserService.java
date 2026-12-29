@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -25,6 +26,7 @@ import java.util.List;
  * Service class for managing user-related operations.
  */
 @Service
+@Transactional(readOnly = true)
 public class UserService implements UserServiceInterface {
     private static final Logger logger = LoggerFactory.getLogger(UserService.class);
 
@@ -84,6 +86,7 @@ public class UserService implements UserServiceInterface {
      * @return A UserPublicResponse object representing the created user.
      */
     @Override
+    @Transactional
     public UserPublicResponse post(UserRequest input) {
         ensureUsernameIsFree(input.getUsername(), null);
         ensureEmailIsFree(input.getEmail(), null);
@@ -126,6 +129,7 @@ public class UserService implements UserServiceInterface {
      * @throws NotFoundException if the user with the specified ID is not found.
      */
     @Override
+    @Transactional
     public boolean deleteUserById(Long id) {
         logger.info("Attempting to delete user with ID {}", id);
 
@@ -151,6 +155,7 @@ public class UserService implements UserServiceInterface {
      * @throws NotFoundException if the user with the specified ID is not found.
      */
     @Override
+    @Transactional
     public UserPublicResponse putUserById(Long id, UserRequest update) {
         ensureUsernameIsFree(update.getUsername(), id);
         ensureEmailIsFree(update.getEmail(), id);
@@ -204,6 +209,7 @@ public class UserService implements UserServiceInterface {
      * @throws NotFoundException if the user with the specified ID is not found.
      */
     @Override
+    @Transactional
     public UserPublicResponse patchUserById(Long id, UserPatchRequest update) {
         logger.info("Patching user with ID {}", id);
 
@@ -217,6 +223,7 @@ public class UserService implements UserServiceInterface {
         return mapper.toUserPublicResponse(userUpdate);
     }
 
+    @Transactional
     public UserPublicResponse patchUserById(Long id,
                                             UserPatchRequest update,
                                             String requesterEmail,

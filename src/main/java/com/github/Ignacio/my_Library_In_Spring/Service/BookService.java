@@ -21,6 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -29,6 +30,7 @@ import java.util.List;
  * Implements the BookServiceInterface to provide CRUD operations and additional functionalities.
  */
 @Service
+@Transactional(readOnly = true)
 public class BookService implements BookServiceInterface {
 
     private static final Logger logger = LoggerFactory.getLogger(BookService.class);
@@ -103,6 +105,7 @@ public class BookService implements BookServiceInterface {
      * @throws NotFoundException if the author with the specified ID is not found
      */
     @Override
+    @Transactional
     public BookResponse postBook(BookCreateRequest input) {
         logger.info("Adding new book with title: {}", input.getTitle());
 
@@ -129,6 +132,7 @@ public class BookService implements BookServiceInterface {
      * @throws NotFoundException if the book with the specified ID is not found
      */
     @Override
+    @Transactional
     public boolean deleteBookById(Long id) {
         if (repoLoan.existsByBookIdAndReturnedFalse(id)) {
             throw new ConflictException("Book with id: " + id + " is currently on loan and cannot be deleted");
@@ -158,6 +162,7 @@ public class BookService implements BookServiceInterface {
      * @throws NotFoundException if the book or author with the specified IDs are not found
      */
     @Override
+    @Transactional
     public BookResponse putBookById(Long id,BookRequest update) {
         logger.info("Updating book with id: {}", id);
         Book bookUpdate = repoBook.findById(id)
@@ -216,6 +221,7 @@ public class BookService implements BookServiceInterface {
      * @throws ConflictException if multiple books share the specified title
      */
     @Override
+    @Transactional
     public BookResponse putBookByName(String title,BookRequest update) {
         Book book = findUniqueBookByTitle(title);
         return putBookById(book.getId(), update);
@@ -257,6 +263,7 @@ public class BookService implements BookServiceInterface {
      * @throws NotFoundException if the book with the specified ID is not found
      */
     @Override
+    @Transactional
     public BookResponse patchBookById(Long id, BookPatchRequest input) {
         logger.info("patching book with id : {}", id);
         Book book = repoBook.findById(id).orElseThrow(() -> {
@@ -279,6 +286,7 @@ public class BookService implements BookServiceInterface {
      * @throws ConflictException if multiple books share the specified title
      */
     @Override
+    @Transactional
     public BookResponse patchBookByName(String title, BookPatchRequest input) {
         Book book = findUniqueBookByTitle(title);
         return patchBookById(book.getId(), input);

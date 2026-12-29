@@ -96,6 +96,30 @@ class LoanControllerIntegrationTest {
     }
 
     @Test
+    void rollsBackAllLoansAndStockChangesWhenLaterBookIsOutOfStock() throws Exception {
+        String ownerToken = tokenHelper.issueToken(Role.ROLE_USER, "rollback-owner");
+        Book firstBook = createBook("rollback-first-book");
+        Book outOfStockBook = createBook("rollback-out-of-stock-book");
+        outOfStockBook.setAvailableCopies(0);
+        repositoryBook.save(outOfStockBook);
+
+        mockMvc.perform(post("/loans/multipleLoan")
+                        .header("Authorization", bearer(ownerToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"bookIds": [
+                                  {"bookId": %d, "stock": 1},
+                                  {"bookId": %d, "stock": 1}
+                                ]}
+                                """.formatted(firstBook.getId(), outOfStockBook.getId())))
+                .andExpect(status().isBadRequest());
+
+        assertThat(repositoryBook.findById(firstBook.getId()).orElseThrow().getAvailableCopies())
+                .isEqualTo(5);
+        assertThat(repositoryLoan.count()).isZero();
+    }
+
+    @Test
     void ownerCanReadAndReturnOwnLoans() throws Exception {
         String ownerToken = tokenHelper.issueToken(Role.ROLE_USER, "loan-owner");
         User owner = userByEmail("integration-role_user-loan-owner@example.com");
