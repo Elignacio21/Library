@@ -56,6 +56,20 @@ public class BookController {
     }
 
     /**
+     * Retrieves books by their title.
+     *
+     * @param name the title of the books
+     * @return ResponseEntity containing the matching books
+     */
+    @GetMapping("/name/{name}")
+    public ResponseEntity<List<BookResponse>> getBooksByName(@PathVariable String name){
+        logger.info("Searching for books with title: {}", name);
+        List<BookResponse> response = service.getBookByName(name);
+        logger.info("Found {} books with title: {}", response.size(), name);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * Retrieves books that are available.
      *
      * @return ResponseEntity containing the list of available books

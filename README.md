@@ -272,14 +272,15 @@ all of them need the `Authorization: Bearer <token>` header.
 |--------|--------------------------|-------------|
 | GET    | `/books`                 | List all books |
 | GET    | `/books/{id}`            | Get a book by id |
+| GET    | `/books/name/{name}`     | List books matching a title |
 | GET    | `/books/isAvailable`     | List books with available copies |
 | GET    | `/books/isNotAvailable`  | List books without available copies |
 | GET    | `/books/gender/{gender}` | List books of a genre (see [Genres](#genres)) |
 | POST   | `/books`                 | Create a book. Body: `title`, `authorId`, `gender`, `stock`, `yearOfPublication`, `editorial` → `201` |
 | PUT    | `/books/{id}`            | Replace a book. Body: `title`, `authorId`, `gender`, `yearOfPublication`, `editorial` |
-| PUT    | `/books/name/{name}`     | Same as above, looking the book up by title |
+| PUT    | `/books/name/{name}`     | Same as above, looking the book up by title; returns `409` if ambiguous |
 | PATCH  | `/books/{id}`            | Partial update. Body: any of `title`, `gender`, `yearOfPublication`, `editorial` |
-| PATCH  | `/books/name/{name}`     | Same as above, looking the book up by title |
+| PATCH  | `/books/name/{name}`     | Same as above, looking the book up by title; returns `409` if ambiguous |
 | DELETE | `/books/{id}`            | Delete a book |
 
 Notes:

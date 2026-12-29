@@ -5,12 +5,14 @@ import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookPatchRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
 
+import java.util.List;
+
 
 /**
  * Interface for Book Service defining book-related operations.
  */
 public interface BookServiceInterface {
-    BookResponse getBookByName(String name);
+    List<BookResponse> getBookByName(String name);
     BookResponse getBookById(Long id);
 
     BookResponse postBook(BookCreateRequest input);
