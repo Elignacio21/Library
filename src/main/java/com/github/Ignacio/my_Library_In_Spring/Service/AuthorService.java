@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -24,6 +25,7 @@ import java.util.List;
  * Implements the AuthorServiceInterface to provide CRUD operations for authors.
  */
 @Service
+@Transactional(readOnly = true)
 public class AuthorService implements AuthorServiceInterface {
 
     private static final Logger logger = LoggerFactory.getLogger(AuthorService.class);
@@ -105,6 +107,7 @@ public class AuthorService implements AuthorServiceInterface {
      * @return an AuthorResponse object representing the created author
      */
     @Override
+    @Transactional
     public AuthorResponse post(AuthorRequest request) {
         logger.info("entering to method post");
         Author input = mapper.toEntityAuthor(request);
@@ -123,6 +126,7 @@ public class AuthorService implements AuthorServiceInterface {
      * @throws NotFoundException if the author with the specified ID is not found
      */
     @Override
+    @Transactional
     public AuthorResponse putAuthorById(Long id,AuthorRequest request) {
         logger.info("entering to method putAuthorById with id: {}",id);
         Author target = repoAuthor.findById(id).orElseThrow(
@@ -149,6 +153,7 @@ public class AuthorService implements AuthorServiceInterface {
      * @throws NotFoundException if the author with the specified name is not found
      */
     @Override
+    @Transactional
     public AuthorResponse putAuthorByName(String name,AuthorRequest request) {
         logger.info("entering to method putAuthorByName with name {}",name);
         Author target = repoAuthor.findByName(name).orElseThrow(
@@ -193,6 +198,7 @@ public class AuthorService implements AuthorServiceInterface {
      * @throws NotFoundException if the author with the specified ID is not found
      */
     @Override
+    @Transactional
     public AuthorResponse patchAuthorById(Long id, AuthorPatchRequest updates) {
         logger.info("entering method patchAuthorById with id {}", id);
         Author author = repoAuthor.findById(id).orElseThrow(() -> {
@@ -214,6 +220,7 @@ public class AuthorService implements AuthorServiceInterface {
      * @throws NotFoundException if the author with the specified name is not found
      */
     @Override
+    @Transactional
     public AuthorResponse patchAuthorByName(String name, AuthorPatchRequest updates) {
         logger.info("entering to method patchAuthorByName with name {}", name);
         Author author = repoAuthor.findByName(name).orElseThrow(() -> {
@@ -234,6 +241,7 @@ public class AuthorService implements AuthorServiceInterface {
      * @throws NotFoundException if the author with the specified ID is not found
      */
     @Override
+    @Transactional
     public boolean deleteAuthorById(Long id) {
 
         if(repoBook.existsByAuthorId(id)){

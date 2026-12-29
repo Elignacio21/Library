@@ -4,10 +4,10 @@ import com.github.Ignacio.my_Library_In_Spring.Entity.Loan;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
-import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -17,6 +17,7 @@ import java.util.List;
  * Service class for managing penalties related to overdue loans.
  */
 @Component
+@Transactional(readOnly = true)
 public class PenaltyService {
 
     @Autowired

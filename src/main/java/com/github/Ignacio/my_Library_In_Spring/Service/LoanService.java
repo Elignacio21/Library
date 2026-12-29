@@ -16,22 +16,23 @@ import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.LoanServiceInterface;
-import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 
-@Service
 /**
  *  Service class for managing loans.
  */
+@Service
+@Transactional(readOnly = true)
 public class LoanService implements LoanServiceInterface {
 
     private static final Logger logger = LoggerFactory.getLogger(LoanService.class);
