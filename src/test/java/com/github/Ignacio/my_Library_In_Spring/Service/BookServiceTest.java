@@ -174,23 +174,31 @@ class BookServiceTest {
     @Test
     void getBookByName() {
         //given
-
         String bookTitle = book.getTitle();
-        //when
-        when(repoBook.findByTitle(bookTitle)).thenReturn(Optional.of(book));
-        when(mapper.toBookResponse(book)).thenReturn(response);
+        Book duplicateBook = Book.builder()
+                .id(2L)
+                .title(bookTitle)
+                .author(author)
+                .build();
+        BookResponse duplicateResponse = BookResponse.builder()
+                .id(2L)
+                .title(bookTitle)
+                .build();
 
-        BookResponse result = underTest.getBookByName(bookTitle);
+        //when
+        when(repoBook.findByTitle(bookTitle)).thenReturn(List.of(book, duplicateBook));
+        when(mapper.toBookResponse(book)).thenReturn(response);
+        when(mapper.toBookResponse(duplicateBook)).thenReturn(duplicateResponse);
+
+        List<BookResponse> result = underTest.getBookByName(bookTitle);
 
         //then
         verify(repoBook).findByTitle(bookTitle);
-        verify(mapper).toBookResponse(captor.capture());
-
-
-        Book bookCapured = captor.getValue();
-
-        assertThat(response).usingRecursiveComparison().isEqualTo(result);
-        assertThat(bookCapured).isEqualTo(book);
+        verify(mapper).toBookResponse(book);
+        verify(mapper).toBookResponse(duplicateBook);
+        assertEquals(2, result.size());
+        assertThat(response).usingRecursiveComparison().isEqualTo(result.get(0));
+        assertThat(duplicateResponse).usingRecursiveComparison().isEqualTo(result.get(1));
 
     }
 
@@ -198,7 +206,7 @@ class BookServiceTest {
     void getBookByName_shouldReturnException_whenNameNotExist(){
         //given
         String bookTitle = "name";
-        when(repoBook.findByTitle(bookTitle)).thenReturn(Optional.empty());
+        when(repoBook.findByTitle(bookTitle)).thenReturn(List.of());
 
         //when + that
         assertThatThrownBy(() -> underTest.getBookByName(bookTitle))
@@ -330,7 +338,8 @@ class BookServiceTest {
 
     @Test
     void putBookByName() {
-        when(repoBook.findByTitle("Fahrenheit 451")).thenReturn(java.util.Optional.of(book));
+        when(repoBook.findByTitle("Fahrenheit 451")).thenReturn(List.of(book));
+        when(repoBook.findById(1L)).thenReturn(Optional.of(book));
         when(repoBook.save(any(Book.class))).thenReturn(book);
         when(mapper.toBookResponse(any(Book.class))).thenReturn(response);
 
@@ -344,6 +353,7 @@ class BookServiceTest {
         BookResponse result = underTest.putBookByName("Fahrenheit 451", updateRequest);
 
         verify(repoBook).findByTitle("Fahrenheit 451");
+        verify(repoBook).findById(1L);
         verify(repoBook).save(captor.capture());
         verify(mapper).toBookResponse(any(Book.class));
 
@@ -358,15 +368,15 @@ class BookServiceTest {
     }
 
     @Test
-    void putBookById_shouldReturnException_whenBookNameNotExist(){
+    void putBookByName_shouldReturnException_whenBookNameNotExist(){
         //given
         String name = "Richard";
         BookRequest update = BookRequest.builder().build();
-        when(repoBook.findByTitle(any(String.class))).thenReturn(Optional.empty());
+        when(repoBook.findByTitle(any(String.class))).thenReturn(List.of());
 
         //when + then
         assertThatThrownBy(() -> underTest.putBookByName("Richard",update)).isInstanceOf(NotFoundException.class)
-                .hasMessageContaining("Book with name: "+name+" not found");
+                .hasMessageContaining("Book with title: "+name+" not found");
 
     }
 
@@ -421,6 +431,23 @@ class BookServiceTest {
     }
 
     @Test
+    void putBookByName_shouldRejectDuplicateTitles() {
+        Book duplicateBook = Book.builder()
+                .id(2L)
+                .title(book.getTitle())
+                .author(author)
+                .build();
+        when(repoBook.findByTitle(book.getTitle())).thenReturn(List.of(book, duplicateBook));
+
+        assertThatThrownBy(() -> underTest.putBookByName(book.getTitle(), BookRequest.builder().build()))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Multiple books found with title");
+
+        verify(repoBook, never()).findById(anyLong());
+        verify(repoBook, never()).save(any());
+    }
+
+    @Test
     void patchBookByName() {
         //given
         Author orwell = Author.builder()
@@ -440,7 +467,8 @@ class BookServiceTest {
                 .build();
 
         //when
-        when(repoBook.findByTitle("Fahrenheit 451")).thenReturn(Optional.of(book));
+        when(repoBook.findByTitle("Fahrenheit 451")).thenReturn(List.of(book));
+        when(repoBook.findById(1L)).thenReturn(Optional.of(book));
         when(repoAuthor.findById(orwell.getId())).thenReturn(Optional.of(orwell));
         when(repoBook.save(any(Book.class))).thenAnswer(inv -> inv.getArgument(0));
         when(mapper.toBookResponse(any(Book.class))).thenReturn(response);
@@ -449,6 +477,7 @@ class BookServiceTest {
 
         //then
         verify(repoBook).findByTitle("Fahrenheit 451");
+        verify(repoBook).findById(1L);
         verify(repoBook).save(captor.capture());
 
         Book saved = captor.getValue();
@@ -465,15 +494,32 @@ class BookServiceTest {
     }
 
     @Test
-    void patchBookById_shouldReturnException_whenBookNameNotExist(){
+    void patchBookByName_shouldReturnException_whenBookNameNotExist(){
         //given
         String name = "name";
-        when(repoBook.findByTitle(any(String.class))).thenReturn(Optional.empty());
+        when(repoBook.findByTitle(any(String.class))).thenReturn(List.of());
 
         //when + then
         assertThatThrownBy(() -> underTest.patchBookByName(name, BookPatchRequest.builder().build()))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("Book with title: "+name+" not found");
+    }
+
+    @Test
+    void patchBookByName_shouldRejectDuplicateTitles() {
+        Book duplicateBook = Book.builder()
+                .id(2L)
+                .title(book.getTitle())
+                .author(author)
+                .build();
+        when(repoBook.findByTitle(book.getTitle())).thenReturn(List.of(book, duplicateBook));
+
+        assertThatThrownBy(() -> underTest.patchBookByName(book.getTitle(), BookPatchRequest.builder().build()))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Multiple books found with title");
+
+        verify(repoBook, never()).findById(anyLong());
+        verify(repoBook, never()).save(any());
     }
 
     @Test

@@ -20,6 +20,7 @@ import java.util.Arrays;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -65,6 +66,43 @@ class BookPatchIntegrationTest {
         mockMvc.perform(get("/books"))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]"));
+    }
+
+    @Test
+    void returnsAllBooksWhenTitlesAreDuplicated() throws Exception {
+        createBook("duplicate-title");
+        Book secondBook = createBook("temporary-title");
+        secondBook.setTitle("duplicate-title");
+        repositoryBook.save(secondBook);
+
+        mockMvc.perform(get("/books/name/duplicate-title"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].title").value("duplicate-title"))
+                .andExpect(jsonPath("$[1].title").value("duplicate-title"));
+    }
+
+    @Test
+    void rejectsByNameUpdatesWhenTitlesAreDuplicated() throws Exception {
+        Book firstBook = createBook("duplicate-title");
+        Book secondBook = createBook("temporary-title");
+        secondBook.setTitle("duplicate-title");
+        repositoryBook.save(secondBook);
+
+        mockMvc.perform(put("/books/name/duplicate-title")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"replacement","authorId":%d,"gender":"FICTION",
+                                "yearOfPublication":2020,"editorial":"publisher"}
+                                """.formatted(firstBook.getAuthor().getId())))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(409));
+
+        mockMvc.perform(patch("/books/name/duplicate-title")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"replacement\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(409));
     }
 
     @Test

@@ -58,22 +58,22 @@ public class BookService implements BookServiceInterface {
     }
 
     /**
-     * Retrieves a book by its title.
+     * Retrieves books by their title.
      *
      * @param title the title of the book to retrieve
-     * @return a BookResponse object representing the found book
+     * @return a list of BookResponse objects representing the found books
      * @throws NotFoundException if the book with the specified title is not found
      */
     @Override
-    public BookResponse getBookByName( String title) {
+    public List<BookResponse> getBookByName(String title) {
         logger.info("Searching book with title: {}",title);
-        Book target =repoBook.findByTitle(title)
-                .orElseThrow(() -> {
-                    logger.error("book with name {} not found",title);
-                    return new NotFoundException("Book with name: "+title+" not found");
-                });
-        logger.info("Found book: {}",target.getTitle());
-        return mapper.toBookResponse(target);
+        List<Book> books = repoBook.findByTitle(title);
+        if (books.isEmpty()) {
+            logger.error("book with name {} not found",title);
+            throw new NotFoundException("Book with name: "+title+" not found");
+        }
+        logger.info("Found {} books with title: {}", books.size(), title);
+        return books.stream().map(mapper::toBookResponse).toList();
     }
 
     /**
@@ -195,47 +195,30 @@ public class BookService implements BookServiceInterface {
 
     }
 
+    private Book findUniqueBookByTitle(String title) {
+        List<Book> books = repoBook.findByTitle(title);
+        if (books.isEmpty()) {
+            throw new NotFoundException("Book with title: " + title + " not found");
+        }
+        if (books.size() > 1) {
+            throw new ConflictException("Multiple books found with title: " + title + "; update by ID instead");
+        }
+        return books.get(0);
+    }
+
     /**
-     * Updates a book by its title.
+     * Updates a book by its title when the title identifies exactly one book.
      *
      * @param title  the title of the book to update
      * @param update the BookRequest object containing updated book details
      * @return a BookResponse object representing the updated book
-     * @throws NotFoundException if the book or author with the specified IDs are not found
+     * @throws NotFoundException if no book with the specified title is found
+     * @throws ConflictException if multiple books share the specified title
      */
     @Override
     public BookResponse putBookByName(String title,BookRequest update) {
-        logger.info("Updating book with title: {}", title);
-        Book bookUpdate = repoBook.findByTitle(title)
-                .orElseThrow(() -> {
-                    logger.error("Book with title {} not found for update",title);
-                    return new NotFoundException("Book with name: "+title+" not found");
-                });
-
-        Author newAuthor = null;
-        if (update.getAuthorId() != null &&
-                !update.getAuthorId().equals(bookUpdate.getAuthor().getId())) {
-
-            newAuthor = repoAuthor.findById(update.getAuthorId())
-                    .orElseThrow(() -> {
-                        logger.error("Author with id {} not found for update by name", update.getAuthorId());
-                        return new NotFoundException("Author with id: " + update.getAuthorId() + " not found");
-                    });
-        }
-
-        bookUpdate.setTitle(update.getTitle());
-        bookUpdate.setGender(update.getGender());
-        bookUpdate.setYearOfPublication(update.getYearOfPublication());
-        bookUpdate.setEditorial(update.getEditorial());
-
-        if (newAuthor != null) {
-            bookUpdate.setAuthor(newAuthor);
-            logger.debug("Author updated to: {} - {}", newAuthor.getId(), newAuthor.getName());
-        }
-
-        repoBook.save(bookUpdate);
-        logger.info("Book with title {} updated successfully",title);
-        return mapper.toBookResponse(bookUpdate);
+        Book book = findUniqueBookByTitle(title);
+        return putBookById(book.getId(), update);
     }
 
     /**
@@ -287,22 +270,18 @@ public class BookService implements BookServiceInterface {
     }
 
     /**
-     * Patches a book by its title with the provided key-value pairs.
+     * Patches a book by its title when the title identifies exactly one book.
      *
      * @param title the title of the book to be patched
      * @param input the optional fields to be updated
      * @return a BookResponse object representing the patched book
-     * @throws NotFoundException if the book with the specified title is not found
+     * @throws NotFoundException if no book with the specified title is found
+     * @throws ConflictException if multiple books share the specified title
      */
     @Override
     public BookResponse patchBookByName(String title, BookPatchRequest input) {
-        logger.info("patching book with title : {}", title);
-        Book book = repoBook.findByTitle(title)
-                .orElseThrow(() -> new NotFoundException("Book with title: " + title + " not found"));
-        applyPatch(book, input);
-        Book bookUpdate = repoBook.save(book);
-        logger.info("Book with title {} patching successfully", title);
-        return mapper.toBookResponse(bookUpdate);
+        Book book = findUniqueBookByTitle(title);
+        return patchBookById(book.getId(), input);
     }
 
     /**

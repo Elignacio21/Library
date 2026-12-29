@@ -8,13 +8,12 @@ import org.springframework.data.repository.query.Param;
 
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Repository interface for managing Book entities.
  */
 public interface RepositoryBook extends JpaRepository<Book,Long> {
-    Optional<Book> findByTitle(String name);
+    List<Book> findByTitle(String name);
 
     /**
      * Custom query to find books that are available.
