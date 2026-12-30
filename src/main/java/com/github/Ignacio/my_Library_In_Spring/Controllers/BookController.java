@@ -6,10 +6,10 @@ import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.BookResponse;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
 import com.github.Ignacio.my_Library_In_Spring.Service.BookService;
+import lombok.RequiredArgsConstructor;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,12 +21,12 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/books")
+@RequiredArgsConstructor
 public class BookController {
 
     private static final Logger logger = LoggerFactory.getLogger(BookController.class);
 
-    @Autowired
-    private BookService service;
+    private final BookService service;
 
     /**
      * Retrieves all books.

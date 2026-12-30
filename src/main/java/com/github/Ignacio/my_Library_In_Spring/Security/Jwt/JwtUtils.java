@@ -1,6 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Security.Jwt;
 
 
+import lombok.RequiredArgsConstructor;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.MalformedJwtException;
@@ -10,7 +11,7 @@ import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
@@ -24,15 +25,11 @@ import java.util.Date;
  * and extraction of user information.
  */
 @Component
+@RequiredArgsConstructor
 public class JwtUtils {
 
     private final Logger logger = LoggerFactory.getLogger(JwtUtils.class);
-
-    @Value("${app.jwt.secret}")
-    private String jwtSecret;
-
-    @Value("${app.jwt.expiration-ms:3600000}")
-    private long jwtExpirationMs;
+    private final Environment environment;
 
 
     /**
@@ -61,7 +58,7 @@ public class JwtUtils {
         String token = Jwts.builder()
                 .subject(userDetails.getUsername())
                 .issuedAt(now)
-                .expiration(new Date(now.getTime() + jwtExpirationMs))
+                .expiration(new Date(now.getTime() + jwtExpirationMs()))
                 .signWith(key())
                 .compact();
         logger.info("JWT token generated for user: {}", userDetails.getUsername());
@@ -114,8 +111,12 @@ public class JwtUtils {
      * @return the signing key
      */
     public Key key(){
-        byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
+        byte[] keyBytes = Decoders.BASE64.decode(environment.getRequiredProperty("app.jwt.secret"));
         return Keys.hmacShaKeyFor(keyBytes);
 
+    }
+
+    private long jwtExpirationMs() {
+        return environment.getProperty("app.jwt.expiration-ms", Long.class, 3_600_000L);
     }
 }

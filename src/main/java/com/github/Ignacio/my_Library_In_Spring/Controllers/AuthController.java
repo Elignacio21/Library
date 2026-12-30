@@ -4,10 +4,10 @@ import com.github.Ignacio.my_Library_In_Spring.DTOs.user.LoginRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserResponse;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.JwtUtils;
+import lombok.RequiredArgsConstructor;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -28,15 +28,14 @@ import static java.util.stream.Collectors.toList;
  * Controller responsible for handling authentication requests.
  */
 @RestController
+@RequiredArgsConstructor
 public class AuthController {
 
     private static final Logger logger = LoggerFactory.getLogger(AuthController.class);
 
-    @Autowired
-    private AuthenticationManager manager;
+    private final AuthenticationManager manager;
 
-    @Autowired
-    private JwtUtils utils;
+    private final JwtUtils utils;
 
     /**
      * Handles user sign-in requests.

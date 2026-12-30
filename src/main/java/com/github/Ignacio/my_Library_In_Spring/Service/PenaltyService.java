@@ -4,7 +4,7 @@ import com.github.Ignacio.my_Library_In_Spring.Entity.Loan;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,16 +18,14 @@ import java.util.List;
  */
 @Component
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class PenaltyService {
 
-    @Autowired
-    private RepositoryLoan repositoryLoan;
+    private final RepositoryLoan repositoryLoan;
 
-    @Autowired
-    private RepositoryUser repositoryUser;
+    private final RepositoryUser repositoryUser;
 
-    @Autowired
-    private Clock clock;
+    private final Clock clock;
 
     /**
      * Scheduled method to check for overdue loans and apply penalties to users.

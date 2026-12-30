@@ -16,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -25,7 +26,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,9 +48,10 @@ class TokenNotLoggedTest {
         originalLogLevel = rootLogger.getLevel();
         rootLogger.setLevel(Level.TRACE);
 
-        jwtUtils = new JwtUtils();
-        ReflectionTestUtils.setField(jwtUtils, "jwtSecret", JWT_SECRET);
-        ReflectionTestUtils.setField(jwtUtils, "jwtExpirationMs", 60_000L);
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("app.jwt.secret", JWT_SECRET)
+                .withProperty("app.jwt.expiration-ms", "60000");
+        jwtUtils = new JwtUtils(environment);
         SecurityContextHolder.clearContext();
     }
 
@@ -84,9 +85,7 @@ class TokenNotLoggedTest {
                 userDetails, null, userDetails.getAuthorities());
         when(authenticationManager.authenticate(any(Authentication.class))).thenReturn(authentication);
 
-        AuthController controller = new AuthController();
-        ReflectionTestUtils.setField(controller, "manager", authenticationManager);
-        ReflectionTestUtils.setField(controller, "utils", jwtUtils);
+        AuthController controller = new AuthController(authenticationManager, jwtUtils);
 
         var response = controller.singIn(new LoginRequest(USERNAME, PASSWORD));
 
@@ -116,11 +115,7 @@ class TokenNotLoggedTest {
     }
 
     private AuthTokenFilter authTokenFilter(UserDetailsService userDetailsService) {
-        AuthTokenFilter filter = new AuthTokenFilter();
-        ReflectionTestUtils.setField(filter, "utils", jwtUtils);
-        ReflectionTestUtils.setField(filter, "userDetailsService", userDetailsService);
-        ReflectionTestUtils.setField(filter, "unauthorizedHandler", new AuthEntryPointJwt());
-        return filter;
+        return new AuthTokenFilter(jwtUtils, userDetailsService, new AuthEntryPointJwt());
     }
 
     private MockHttpServletRequest requestWithToken(String token) {
