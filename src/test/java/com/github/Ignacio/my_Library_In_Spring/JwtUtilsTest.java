@@ -4,9 +4,9 @@ import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.JwtUtils;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.crypto.SecretKey;
 
@@ -22,10 +22,10 @@ class JwtUtilsTest {
             .password("x").authorities("ROLE_USER").build();
 
     private JwtUtils buildJwtUtils(long expirationMs) {
-        JwtUtils utils = new JwtUtils();
-        ReflectionTestUtils.setField(utils, "jwtSecret", SECRET);
-        ReflectionTestUtils.setField(utils, "jwtExpirationMs", expirationMs);
-        return utils;
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("app.jwt.secret", SECRET)
+                .withProperty("app.jwt.expiration-ms", Long.toString(expirationMs));
+        return new JwtUtils(environment);
     }
 
     @Test
