@@ -16,9 +16,9 @@ import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.LoanServiceInterface;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,23 +33,19 @@ import java.util.List;
  */
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class LoanService implements LoanServiceInterface {
 
     private static final Logger logger = LoggerFactory.getLogger(LoanService.class);
-    @Autowired
-    private Mapper mapper;
+    private final Mapper mapper;
 
-    @Autowired
-    private RepositoryUser repositoryUser;
+    private final RepositoryUser repositoryUser;
 
-    @Autowired
-    private RepositoryLoan repositoryLoan;
+    private final RepositoryLoan repositoryLoan;
 
-    @Autowired
-    private RepositoryBook repositoryBook;
+    private final RepositoryBook repositoryBook;
 
-    @Autowired
-    private Clock clock;
+    private final Clock clock;
 
 
     @Override

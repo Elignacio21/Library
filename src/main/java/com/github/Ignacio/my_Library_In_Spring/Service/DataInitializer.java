@@ -3,9 +3,10 @@ package com.github.Ignacio.my_Library_In_Spring.Service;
 import com.github.Ignacio.my_Library_In_Spring.Entity.Role;
 import com.github.Ignacio.my_Library_In_Spring.Entity.User;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.env.Environment;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -19,28 +20,19 @@ import java.util.List;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class DataInitializer implements CommandLineRunner {
 
     private final RepositoryUser repositoryUser;
     private final PasswordEncoder passwordEncoder;
-    private final String adminUsername;
-    private final String adminEmail;
-    private final String adminPassword;
-
-    public DataInitializer(RepositoryUser repositoryUser,
-                           PasswordEncoder passwordEncoder,
-                           @Value("${app.admin.username:}") String adminUsername,
-                           @Value("${app.admin.email:}") String adminEmail,
-                           @Value("${app.admin.password:}") String adminPassword) {
-        this.repositoryUser = repositoryUser;
-        this.passwordEncoder = passwordEncoder;
-        this.adminUsername = adminUsername;
-        this.adminEmail = adminEmail;
-        this.adminPassword = adminPassword;
-    }
+    private final Environment environment;
 
     @Override
     public void run(String... args) {
+        String adminUsername = environment.getProperty("app.admin.username", "");
+        String adminEmail = environment.getProperty("app.admin.email", "");
+        String adminPassword = environment.getProperty("app.admin.password", "");
+
         if (adminUsername.isBlank() || adminEmail.isBlank() || adminPassword.isBlank()) {
             log.info("ADMIN_USERNAME, ADMIN_EMAIL and ADMIN_PASSWORD are not all defined: "
                     + "no administrator will be created.");

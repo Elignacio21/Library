@@ -12,9 +12,9 @@ import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.Una
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryUser;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.UserServiceInterface;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -27,20 +27,17 @@ import java.util.List;
  */
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class UserService implements UserServiceInterface {
     private static final Logger logger = LoggerFactory.getLogger(UserService.class);
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
 
-    @Autowired
-    private RepositoryUser repositoryUser;
+    private final RepositoryUser repositoryUser;
 
-    @Autowired
-    private RepositoryLoan repositoryLoan;
+    private final RepositoryLoan repositoryLoan;
 
-    @Autowired
-    private Mapper mapper;
+    private final Mapper mapper;
 
 
     /**

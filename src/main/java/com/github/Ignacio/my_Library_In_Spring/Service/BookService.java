@@ -17,9 +17,9 @@ import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryAuthor;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryBook;
 import com.github.Ignacio.my_Library_In_Spring.Repository.RepositoryLoan;
 import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.BookServiceInterface;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,21 +31,18 @@ import java.util.List;
  */
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class BookService implements BookServiceInterface {
 
     private static final Logger logger = LoggerFactory.getLogger(BookService.class);
 
-    @Autowired
-    private RepositoryBook repoBook;
+    private final RepositoryBook repoBook;
 
-    @Autowired
-    private RepositoryAuthor repoAuthor;
+    private final RepositoryAuthor repoAuthor;
 
-    @Autowired
-    private RepositoryLoan repoLoan;
+    private final RepositoryLoan repoLoan;
 
-    @Autowired
-    private Mapper mapper;
+    private final Mapper mapper;
 
     /**
      * Retrieves all books from the repository.

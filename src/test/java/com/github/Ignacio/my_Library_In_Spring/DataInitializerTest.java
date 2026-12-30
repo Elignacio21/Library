@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
@@ -28,7 +29,11 @@ class DataInitializerTest {
     PasswordEncoder passwordEncoder;
 
     private DataInitializer initializer(String user, String email, String pass) {
-        return new DataInitializer(repositoryUser, passwordEncoder, user, email, pass);
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("app.admin.username", user)
+                .withProperty("app.admin.email", email)
+                .withProperty("app.admin.password", pass);
+        return new DataInitializer(repositoryUser, passwordEncoder, environment);
     }
 
     @Test
