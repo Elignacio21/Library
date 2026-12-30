@@ -84,9 +84,7 @@ class TokenNotLoggedTest {
                 userDetails, null, userDetails.getAuthorities());
         when(authenticationManager.authenticate(any(Authentication.class))).thenReturn(authentication);
 
-        AuthController controller = new AuthController();
-        ReflectionTestUtils.setField(controller, "manager", authenticationManager);
-        ReflectionTestUtils.setField(controller, "utils", jwtUtils);
+        AuthController controller = new AuthController(authenticationManager, jwtUtils);
 
         var response = controller.singIn(new LoginRequest(USERNAME, PASSWORD));
 
@@ -116,11 +114,7 @@ class TokenNotLoggedTest {
     }
 
     private AuthTokenFilter authTokenFilter(UserDetailsService userDetailsService) {
-        AuthTokenFilter filter = new AuthTokenFilter();
-        ReflectionTestUtils.setField(filter, "utils", jwtUtils);
-        ReflectionTestUtils.setField(filter, "userDetailsService", userDetailsService);
-        ReflectionTestUtils.setField(filter, "unauthorizedHandler", new AuthEntryPointJwt());
-        return filter;
+        return new AuthTokenFilter(jwtUtils, userDetailsService, new AuthEntryPointJwt());
     }
 
     private MockHttpServletRequest requestWithToken(String token) {

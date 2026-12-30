@@ -2,7 +2,7 @@ package com.github.Ignacio.my_Library_In_Spring.Security;
 
 import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.AuthEntryPointJwt;
 import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.AuthTokenFilter;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -28,15 +28,12 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
 
-    @Autowired
-    private AuthEntryPointJwt unauthorized;
+    private final AuthEntryPointJwt unauthorized;
+    private final AuthTokenFilter authTokenFilter;
 
-    @Bean
-    public AuthTokenFilter authTokenFilter(){
-        return new AuthTokenFilter();
-    }
     /**
      * Configures the security filter chain for HTTP requests.
      *
@@ -72,7 +69,7 @@ public class SecurityConfig {
         http.exceptionHandling(handing ->
                 handing.authenticationEntryPoint(unauthorized));
 
-        http.addFilterBefore(authTokenFilter(), UsernamePasswordAuthenticationFilter.class);
+        http.addFilterBefore(authTokenFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 
