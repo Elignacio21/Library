@@ -5,10 +5,10 @@ import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserPatchRequest;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserRequest;
 import com.github.Ignacio.my_Library_In_Spring.Service.LoanService;
 import com.github.Ignacio.my_Library_In_Spring.Service.UserService;
+import lombok.RequiredArgsConstructor;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -23,13 +23,12 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/users")
+@RequiredArgsConstructor
 public class UserController {
     private static final Logger logger = LoggerFactory.getLogger(UserController.class);
-    @Autowired
-    private UserService service;
+    private final UserService service;
 
-    @Autowired
-    private LoanService loanService;
+    private final LoanService loanService;
 
     /**
      * Retrieves all users.
