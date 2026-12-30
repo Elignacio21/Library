@@ -1,6 +1,5 @@
 package com.github.Ignacio.my_Library_In_Spring.Entity;
 
-import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
@@ -32,7 +31,6 @@ public class  Author {
     private String biography;
 
     @OneToMany(mappedBy = "author")
-    @JsonManagedReference
     private List<Book> books;
 
 }

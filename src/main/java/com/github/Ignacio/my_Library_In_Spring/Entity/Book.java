@@ -1,6 +1,5 @@
 package com.github.Ignacio.my_Library_In_Spring.Entity;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.github.Ignacio.my_Library_In_Spring.DTOs.book.Genre;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -31,7 +30,6 @@ public class Book {
 
     @ManyToOne
     @JoinColumn(name = "author_id")
-    @JsonBackReference
     private Author author;
 
     @NotBlank(message = "editorial not valid")
