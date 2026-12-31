@@ -25,6 +25,16 @@ jobs:
       - name: Verify project
         run: ./mvnw -B verify
 
+      - name: Generate Javadoc
+        run: ./mvnw -B javadoc:javadoc
+
+      - name: Upload Javadoc
+        uses: actions/upload-artifact@v4
+        with:
+          name: javadoc
+          path: target/site/apidocs/
+          if-no-files-found: error
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4

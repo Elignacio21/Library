@@ -33,4 +33,10 @@ class JwtAuthenticationIntegrationTest {
                         .header("Authorization", "Bearer invalid-token"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void keepsOpenApiDocumentationProtectedOutsideDevProfile() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isUnauthorized());
+    }
 }
