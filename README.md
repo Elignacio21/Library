@@ -9,8 +9,8 @@ JUnit 5 + Mockito · Maven (wrapper included)
 
 ## What the application does
 
-- **Authentication:** users log in and receive a JWT. Every other endpoint
-  requires that token (stateless sessions).
+- **Authentication:** users log in and receive a JWT. Protected endpoints
+  require that token (stateless sessions).
 - **Books and authors:** full CRUD. Every book belongs to one author and has a
   genre from a fixed catalog (the `Genre` enum) and a stock of copies.
 - **Users:** registered with a username, a unique email address and a password
@@ -148,8 +148,10 @@ export JWT_SECRET=$(openssl rand -base64 64)
 
 ## Authentication
 
-Every endpoint except `POST /signing` requires a JWT in the `Authorization`
-header.
+Protected business endpoints require a JWT in the `Authorization` header.
+`POST /signing` and `POST /users` (registration) are public. Swagger UI is
+public only with the `dev` profile; otherwise, the documentation paths require
+a valid JWT.
 
 **Login:** `POST /signing`
 
@@ -264,8 +266,10 @@ Typical loan response (step 5):
 ## Endpoints
 
 All endpoints receive and return JSON. The base URL is
-`http://localhost:8081` (there is no `/api` prefix). Except for `/signing`,
-all of them need the `Authorization: Bearer <token>` header.
+`http://localhost:8081` (there is no `/api` prefix). Except for `POST /signing`
+and `POST /users` (registration), all business endpoints need the
+`Authorization: Bearer <token>` header. Swagger UI and OpenAPI are public only
+with the `dev` profile.
 
 ### Authentication
 
@@ -494,9 +498,13 @@ MySQL running and the `DB_USER` and `DB_PASS` variables set.
 
 ## Documentation
 
-- Javadoc: [`docs/apidocs/index.html`](./docs/apidocs/index.html)
-- Generate it again with `./mvnw javadoc:javadoc` (output in
-  `target/reports/apidocs` or `target/site/apidocs`).
+- [Swagger UI](http://localhost:8081/swagger-ui/index.html): available when the
+  `dev` profile is active. Start the app with
+  `SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run`, log in through
+  `POST /signing`, then enter the returned JWT in **Authorize** (without the
+  `Bearer ` prefix) to call protected endpoints.
+- Javadoc is generated in CI and uploaded as the `javadoc` artifact. Download
+  it from the latest successful GitHub Actions run to browse `index.html`.
 
 ## Project structure
 
@@ -512,7 +520,6 @@ src/main/java/com/github/Ignacio/my_Library_In_Spring/
 └── HandlingError/      # GlobalExceptionHandler, custom exceptions, ApiError
 src/main/resources/application.properties
 src/test/               # JUnit 5 + Mockito tests
-docs/apidocs/           # Generated Javadoc
 ```
 
 Controllers only translate HTTP to service calls, services hold the business
@@ -531,5 +538,4 @@ through `GlobalExceptionHandler`.
 - **Deleting referenced records:** deleting a book that has loans, or an author
   that has books, is rejected by the database and the API does not return a
   descriptive error yet.
-- **Planned:** pagination and sorting, Swagger / OpenAPI, refresh tokens and
-  Docker support.
+- **Planned:** pagination and sorting, refresh tokens and Docker support.

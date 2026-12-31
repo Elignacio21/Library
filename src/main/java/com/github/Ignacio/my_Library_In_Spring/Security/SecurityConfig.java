@@ -5,6 +5,8 @@ import com.github.Ignacio.my_Library_In_Spring.Security.Jwt.AuthTokenFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -36,12 +38,18 @@ public class SecurityConfig {
      * Configures the security filter chain for HTTP requests.
      *
      * @param http the HttpSecurity object to configure
+     * @param environment the active Spring environment
      * @return the configured SecurityFilterChain
      * @throws Exception if an error occurs during configuration
      */
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests(request -> request
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, Environment environment) throws Exception {
+        http.authorizeHttpRequests(request -> {
+            if (environment.acceptsProfiles(Profiles.of("dev"))) {
+                request.requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                        .permitAll();
+            }
+            request
                 .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/favicon.ico").permitAll()
                 // Public
                 .requestMatchers("/signing").permitAll()
@@ -63,7 +71,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PATCH, "/users/penalize/*").hasRole("ADMIN")
 
                 // Everything else (loans, GET /users/{id}, ...)
-                .anyRequest().authenticated());
+                .anyRequest().authenticated();
+        });
 
         http.csrf(AbstractHttpConfigurer::disable);
         http.sessionManagement(session->
