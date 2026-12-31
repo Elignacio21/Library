@@ -94,8 +94,8 @@ class StockConcurrencyIntegrationTest {
                                 """.formatted(book.getId())))
                 .andReturn()));
 
-        assertThat(results.stream().filter(result -> result.status() == 200)).hasSize(1);
-        assertThat(results.stream().filter(result -> result.status() != 200)).hasSize(REQUEST_COUNT - 1)
+        assertThat(results.stream().filter(result -> result.status() == 201)).hasSize(1);
+        assertThat(results.stream().filter(result -> result.status() != 201)).hasSize(REQUEST_COUNT - 1)
                 .allSatisfy(result -> {
                     assertThat(result.status()).isIn(400, 409);
                     assertThat(result.body()).contains("\"code\":" + result.status());

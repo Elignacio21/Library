@@ -1,6 +1,7 @@
 package com.github.Ignacio.my_Library_In_Spring.Service;
 
 import com.github.Ignacio.my_Library_In_Spring.Controllers.UserController;
+import com.github.Ignacio.my_Library_In_Spring.DTOs.user.UserPublicResponse;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.GlobalExceptionHandler;
 import com.github.Ignacio.my_Library_In_Spring.HandlingError.customException.ConflictException;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,6 +73,22 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.details[0].field").value("email"));
 
         verifyNoInteractions(service);
+    }
+
+    @Test
+    void createsUserWithCreatedStatus() throws Exception {
+        when(service.post(any())).thenReturn(UserPublicResponse.builder()
+                .id(1L)
+                .username("leo")
+                .build());
+
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "leo", "email": "leo@example.com", "password": "secret123"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1L));
     }
 
     @Test

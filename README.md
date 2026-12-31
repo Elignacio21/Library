@@ -281,7 +281,7 @@ all of them need the `Authorization: Bearer <token>` header.
 | PUT    | `/books/name/{name}`     | Same as above, looking the book up by title; returns `409` if ambiguous |
 | PATCH  | `/books/{id}`            | Partial update. Body: any of `title`, `gender`, `yearOfPublication`, `editorial` |
 | PATCH  | `/books/name/{name}`     | Same as above, looking the book up by title; returns `409` if ambiguous |
-| DELETE | `/books/{id}`            | Delete a book |
+| DELETE | `/books/{id}`            | Delete a book → `204` (no body) |
 
 Notes:
 
@@ -307,7 +307,7 @@ Example PATCH body:
 | PUT    | `/authors/name/{name}`  | Same as above, looking the author up by name |
 | PATCH  | `/authors/{id}`         | Partial update. Body: any of `name`, `nationality`, `biography` |
 | PATCH  | `/authors/name/{name}`  | Same as above, looking the author up by name |
-| DELETE | `/authors/{id}`         | Delete an author |
+| DELETE | `/authors/{id}`         | Delete an author → `204` (no body) |
 
 ### Users
 
@@ -317,11 +317,11 @@ Example PATCH body:
 | GET    | `/users/{id}`             | Get a user by id |
 | GET    | `/users/isPenalized`      | List penalized users |
 | GET    | `/users/isNotPenalized`   | List users that are not penalized |
-| POST   | `/users`                  | Create a user. Body: `username`, `email`, `password` |
+| POST   | `/users`                  | Create a user. Body: `username`, `email`, `password` → `201` |
 | PUT    | `/users/{id}`             | Replace a user. Same body as `POST` |
 | PATCH  | `/users/{id}`             | Partial update. Body: `username` and/or `password` |
 | PATCH  | `/users/penalize/{id}`    | Penalize a user for 30 days |
-| DELETE | `/users/{id}`             | Delete a user |
+| DELETE | `/users/{id}`             | Delete a user → `204` (no body) |
 
 Registration requires a non-blank, valid email address. Email addresses must
 be unique; attempting to register an email already in use returns `409 Conflict`.
@@ -350,8 +350,8 @@ User responses never include the password:
 
 | Method | Path                         | Description |
 |--------|------------------------------|-------------|
-| POST   | `/loans`                     | Create a loan. Body: `bookId`, `idUser`, `stock` (number of copies) |
-| POST   | `/loans/multipleLoan`        | Create several loans for one user. Body: `idUser`, `bookIds` |
+| POST   | `/loans`                     | Create a loan. Body: `bookId`, `idUser`, `stock` (number of copies) → `201` |
+| POST   | `/loans/multipleLoan`        | Create several loans for one user. Body: `idUser`, `bookIds` → `201` |
 | PATCH  | `/loans/{id}`                | Return a loan |
 | PATCH  | `/loans/returnMultipleLoans` | Return several loans. Body: a JSON array of loan ids |
 | GET    | `/loans/{id}`                | Get a loan by id |

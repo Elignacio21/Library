@@ -187,11 +187,11 @@ public class BookController {
      * Deletes a book by its ID.
      *
      * @param id the ID of the book to be deleted
-     * @return ResponseEntity indicating the result of the deletion
+     * @return ResponseEntity with no content status
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteBook(@PathVariable Long id){
-        boolean result = service.deleteBookById(id);
-        return ResponseEntity.ok(result);
+    public ResponseEntity<Void> deleteBook(@PathVariable Long id){
+        service.deleteBookById(id);
+        return ResponseEntity.noContent().build();
     }
 }
