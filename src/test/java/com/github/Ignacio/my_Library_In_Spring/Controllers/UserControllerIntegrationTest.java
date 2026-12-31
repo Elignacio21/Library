@@ -93,6 +93,27 @@ class UserControllerIntegrationTest {
     }
 
     @Test
+    void allowsAuthenticatedUsersToReadBooksButNotModifyThem() throws Exception {
+        String token = tokenHelper.issueToken(Role.ROLE_USER);
+
+        mockMvc.perform(get("/books")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(patch("/books/1")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void rejectsBookReadsWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/books"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void preventsUserFromPatchingAnotherUser() throws Exception {
         String token = tokenHelper.issueToken(Role.ROLE_USER, "caller");
         User target = repositoryUser.save(User.builder()

@@ -7,18 +7,16 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
@@ -49,11 +47,16 @@ public class SecurityConfig {
                 .requestMatchers("/signing").permitAll()
                 .requestMatchers(HttpMethod.POST, "/users").permitAll()
 
-                // Any authenticated user: read the catalog
-                .requestMatchers(HttpMethod.GET, "/books/**", "/authors/**").authenticated()
-
-                // Admin only
-                .requestMatchers("/books/**", "/authors/**").hasRole("ADMIN")
+                // Authenticated users can read the catalog; only admins can modify it
+                .requestMatchers("/books/**", "/authors/**").access((authentication, context) -> {
+                    var auth = authentication.get();
+                    boolean isAdmin = auth.getAuthorities().stream()
+                            .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+                    boolean isAuthenticatedUser = auth.isAuthenticated()
+                            && !(auth instanceof AnonymousAuthenticationToken);
+                    boolean isReadRequest = HttpMethod.GET.matches(context.getRequest().getMethod());
+                    return new AuthorizationDecision(isAdmin || (isAuthenticatedUser && isReadRequest));
+                })
                 .requestMatchers(HttpMethod.GET, "/users", "/users/isPenalized", "/users/isNotPenalized")
                     .hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/users/*").hasRole("ADMIN")
@@ -74,9 +77,9 @@ public class SecurityConfig {
     }
 
     /**
-     * Configures an in-memory user details service with predefined users.
+     * Provides the password encoder used for user credentials.
      *
-     * @return the UserDetailsService instance
+     * @return the password encoder
      */
     @Bean
     public PasswordEncoder passwordEncoder(){
@@ -85,14 +88,14 @@ public class SecurityConfig {
 
 
     /**
-     * Configures the authentication manager with user details service and password encoder.
+     * Exposes the authentication manager configured by Spring Security.
      *
-     * @param builder the AuthenticationManagerBuilder to configure
+     * @param configuration the authentication configuration
      * @return the configured AuthenticationManager
      * @throws Exception if an error occurs during configuration
      */
     @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration builder) throws Exception{
-        return builder.getAuthenticationManager();
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception{
+        return configuration.getAuthenticationManager();
     }
 }
