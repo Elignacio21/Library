@@ -26,32 +26,36 @@ All data is stored in MySQL: it survives restarting the server.
 
 ## Getting started
 
-Requirements: JDK 21, a running MySQL 8 server and Git. Maven does not need to
-be installed: the project includes the Maven wrapper (`mvnw`).
+Requirements: JDK 21, Docker with the Compose plugin, and Git. You do not need
+to install MySQL or Maven: the project includes the Maven wrapper (`mvnw`).
 
 ```bash
 git clone <repository-url>
 cd my-Library-In-Spring
 
-# 1. Create the database (once)
-mysql -u <user> -p -e "CREATE DATABASE library;"
+# 1. Create your local environment file (Compose reads it automatically)
+cp .env.example .env
 
-# 2. Database credentials, as environment variables
-export DB_USER=<mysql-user>
-export DB_PASS=<mysql-password>
+# 2. Start MySQL 8 and wait for its healthcheck
+docker compose up -d --wait
 
-# 3. (Optional) Administrator account, as environment variables
-export ADMIN_USERNAME=<admin-name>
-export ADMIN_EMAIL=<admin-email>
-export ADMIN_PASSWORD=<a-long-unique-password>
-
-# 4. Start the application (listens on http://localhost:8081)
+# 3. Load the same variables for the application and start it
+set -a
+. ./.env
+set +a
 ./mvnw spring-boot:run
 ```
 
-On Windows (PowerShell) use `$env:DB_USER="<mysql-user>"` and `mvnw.cmd`.
+The example credentials and JWT secret are for local development only. Replace
+them before using the application outside your machine; never commit `.env` or
+real credentials. The MySQL data is kept in a Docker volume across restarts.
+To create an administrator at startup, set all three optional `ADMIN_*` values
+in `.env`. The application listens on `http://localhost:8081`.
 
-On the first start Hibernate creates the tables (`spring.jpa.hibernate.ddl-auto=update`).
+On Windows (PowerShell), set the corresponding `$env:DB_USER`, `$env:DB_PASS`
+and `$env:JWT_SECRET` values from `.env`, then run `mvnw.cmd spring-boot:run`.
+
+Flyway applies the database migrations when the application starts.
 
 ### Administrator account
 
