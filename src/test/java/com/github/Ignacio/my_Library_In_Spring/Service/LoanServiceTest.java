@@ -97,7 +97,7 @@ class LoanServiceTest {
                 .title("Fahrenheit 451")
                 .author(author)
                 .editorial("Ballantine Books")
-                .gender(Genre.SCIENCE_FICTION)
+                .genre(Genre.SCIENCE_FICTION)
                 .yearOfPublication(1953)
                 .totalCopies(20)
                 .availableCopies(10)

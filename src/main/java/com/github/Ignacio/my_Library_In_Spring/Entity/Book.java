@@ -35,9 +35,9 @@ public class Book {
     @NotBlank(message = "editorial not valid")
     private String editorial;
 
-    @NotNull(message = "gender not valid")
+    @NotNull(message = "genre not valid")
     @Enumerated(EnumType.STRING)
-    private Genre gender;
+    private Genre genre;
 
     @NotBlank(message = "title not valid")
 

@@ -43,7 +43,7 @@ public class Mapper {
                 .title(request.getTitle())
                 .author(author)
                 .editorial(request.getEditorial())
-                .gender(request.getGender())
+                .genre(request.getGenre())
                 .yearOfPublication(request.getYearOfPublication())
                 .build();
     }
@@ -56,15 +56,15 @@ public class Mapper {
      * @return the Book entity
      */
     public Book toEntityBookCreate(BookCreateRequest request, Author author){
-        if(!Genre.isValid(request.getGender().name())){
-            throw new IllegalArgumentException("Invalid genre: " + request.getGender());
+        if(!Genre.isValid(request.getGenre().name())){
+            throw new IllegalArgumentException("Invalid genre: " + request.getGenre());
         }
 
         return Book.builder()
                 .title(request.getTitle())
                 .author(author)
                 .editorial(request.getEditorial())
-                .gender(request.getGender())
+                .genre(request.getGenre())
                 .availableCopies(request.getStock())
                 .totalCopies(request.getStock())
                 .yearOfPublication(request.getYearOfPublication())
@@ -78,8 +78,8 @@ public class Mapper {
      * @return the BookResponse DTO
      */
     public BookResponse toBookResponse(Book request){
-        if(!Genre.isValid(request.getGender().name())){
-            throw new IllegalArgumentException("Invalid genre: " + request.getGender());
+        if(!Genre.isValid(request.getGenre().name())){
+            throw new IllegalArgumentException("Invalid genre: " + request.getGenre());
         }
 
         return BookResponse.builder()
@@ -87,7 +87,7 @@ public class Mapper {
                 .title(request.getTitle())
                 .authorName(request.getAuthor().getName())
                 .authorId(request.getAuthor().getId())
-                .gender((request.getGender().name()))
+                .genre(request.getGenre().name())
                 .availableCopies(request.getAvailableCopies())
                 .totalCopies(request.getTotalCopies())
                 .available(request.isAvailable())

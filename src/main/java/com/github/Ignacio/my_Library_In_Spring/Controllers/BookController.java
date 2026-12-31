@@ -96,15 +96,15 @@ public class BookController {
     }
 
     /**
-     * Retrieves books by their gender.
-     * @param gender the gender of the books
-     * @return ResponseEntity containing the list of books with the specified gender
+     * Retrieves books by their genre.
+     * @param genre the genre of the books
+     * @return ResponseEntity containing the list of books with the specified genre
      */
-    @GetMapping("/gender/{gender}")
-    public ResponseEntity<List<BookResponse>> getBooksByGender(@PathVariable Genre gender){
-        logger.info("Searching book by gender: {}",gender);
-        List<BookResponse> response = service.getBookByGender(gender);
-        logger.debug("Books with gender size: {}",response.size());
+    @GetMapping("/genre/{genre}")
+    public ResponseEntity<List<BookResponse>> getBooksByGenre(@PathVariable Genre genre){
+        logger.info("Searching book by genre: {}",genre);
+        List<BookResponse> response = service.getBookByGenre(genre);
+        logger.debug("Books with genre size: {}",response.size());
         return ResponseEntity.ok(response);
     }
 

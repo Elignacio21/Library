@@ -69,7 +69,7 @@ class BookServiceTest {
                 .id(1L)
                 .author(author)
                 .editorial("Ballantine Books")
-                .gender(Genre.SCIENCE_FICTION)
+                .genre(Genre.SCIENCE_FICTION)
                 .title("Fahrenheit 451")
                 .totalCopies(25)
                 .availableCopies(10)
@@ -84,7 +84,7 @@ class BookServiceTest {
                 .title(book.getTitle())
                 .authorName(book.getAuthor().getName())
                 .authorId(book.getAuthor().getId())
-                .gender(book.getGender().name())
+                .genre(book.getGenre().name())
                 .availableCopies(book.getAvailableCopies())
                 .totalCopies(book.getTotalCopies())
                 .available(book.isAvailable())
@@ -93,7 +93,7 @@ class BookServiceTest {
         request = BookRequest.builder()
                 .title(book.getTitle())
                 .authorId(author.getId())
-                .gender(book.getGender())
+                .genre(book.getGenre())
                 .yearOfPublication(book.getYearOfPublication())
                 .editorial(book.getEditorial())
                 .build();
@@ -101,7 +101,7 @@ class BookServiceTest {
         createRequest = BookCreateRequest.builder()
                 .title(book.getTitle())
                 .authorId(author.getId())
-                .gender(book.getGender())
+                .genre(book.getGenre())
                 .yearOfPublication(book.getYearOfPublication())
                 .editorial(book.getEditorial())
                 .stock(10)
@@ -123,7 +123,7 @@ class BookServiceTest {
                 .title("Kafka en la orilla")
                 .author(author2)
                 .editorial("Shinchosha")
-                .gender(Genre.MAGICAL_REALISM)
+                .genre(Genre.MAGICAL_REALISM)
                 .yearOfPublication(2002)
                 .totalCopies(100)
                 .availableCopies(50)
@@ -137,7 +137,7 @@ class BookServiceTest {
                 .title(book2.getTitle())
                 .authorName(book2.getAuthor().getName())
                 .authorId(book2.getAuthor().getId())
-                .gender(book2.getGender().name())
+                .genre(book2.getGenre().name())
                 .availableCopies(book2.getAvailableCopies())
                 .totalCopies(book2.getTotalCopies())
                 .available(book2.isAvailable())
@@ -303,7 +303,7 @@ class BookServiceTest {
         BookRequest updateRequest = BookRequest.builder()
                 .title("new title")
                 .authorId(author.getId())
-                .gender(Genre.FICTION)
+                .genre(Genre.FICTION)
                 .yearOfPublication(2020)
                 .editorial("new editorial")
                 .build();
@@ -316,7 +316,7 @@ class BookServiceTest {
 
         Book savedBook = captor.getValue();
         assertEquals("new title", savedBook.getTitle());
-        assertEquals(Genre.FICTION, savedBook.getGender());
+        assertEquals(Genre.FICTION, savedBook.getGenre());
         assertEquals(2020, savedBook.getYearOfPublication());
         assertEquals("new editorial", savedBook.getEditorial());
         assertEquals(author, savedBook.getAuthor());
@@ -346,7 +346,7 @@ class BookServiceTest {
         BookRequest updateRequest = BookRequest.builder()
                 .title("new title")
                 .authorId(author.getId())
-                .gender(Genre.FICTION)
+                .genre(Genre.FICTION)
                 .yearOfPublication(2020)
                 .editorial("new editorial")
                 .build();
@@ -359,7 +359,7 @@ class BookServiceTest {
 
         Book savedBook = captor.getValue();
         assertEquals("new title", savedBook.getTitle());
-        assertEquals(Genre.FICTION, savedBook.getGender());
+        assertEquals(Genre.FICTION, savedBook.getGenre());
         assertEquals(2020, savedBook.getYearOfPublication());
         assertEquals("new editorial", savedBook.getEditorial());
         assertEquals(author, savedBook.getAuthor());
@@ -394,7 +394,7 @@ class BookServiceTest {
         BookPatchRequest input = BookPatchRequest.builder()
                 .title("1984")
                 .authorId(orwell.getId())
-                .gender(Genre.FICTION)
+                .genre(Genre.FICTION)
                 .editorial("Secker & Warburg")
                 .yearOfPublication(1949)
                 .build();
@@ -414,7 +414,7 @@ class BookServiceTest {
         Book saved = captor.getValue();
         assertEquals("1984", saved.getTitle());
         assertEquals(orwell, saved.getAuthor());
-        assertEquals(Genre.FICTION, saved.getGender());
+        assertEquals(Genre.FICTION, saved.getGenre());
         assertEquals("Secker & Warburg", saved.getEditorial());
         assertEquals(1949, saved.getYearOfPublication());
         assertSame(response, result);
@@ -461,7 +461,7 @@ class BookServiceTest {
         BookPatchRequest input = BookPatchRequest.builder()
                 .title("1984")
                 .authorId(orwell.getId())
-                .gender(Genre.DYSTOPIAN)
+                .genre(Genre.DYSTOPIAN)
                 .editorial("Secker & Warburg")
                 .yearOfPublication(1949)
                 .build();
@@ -483,7 +483,7 @@ class BookServiceTest {
         Book saved = captor.getValue();
         assertEquals("1984", saved.getTitle());
         assertEquals(orwell, saved.getAuthor());
-        assertEquals(Genre.DYSTOPIAN, saved.getGender());
+        assertEquals(Genre.DYSTOPIAN, saved.getGenre());
         assertEquals("Secker & Warburg", saved.getEditorial());
         assertEquals(1949, saved.getYearOfPublication());
 
@@ -523,23 +523,23 @@ class BookServiceTest {
     }
 
     @Test
-    void getBookByGender() {
-        when(repoBook.findBookByGender(Genre.SCIENCE_FICTION)).thenReturn(List.of(book));
+    void getBookByGenre() {
+        when(repoBook.findBookByGenre(Genre.SCIENCE_FICTION)).thenReturn(List.of(book));
         when(mapper.toBookResponse(book)).thenReturn(response);
 
-        List<BookResponse> result = underTest.getBookByGender(Genre.SCIENCE_FICTION);
+        List<BookResponse> result = underTest.getBookByGenre(Genre.SCIENCE_FICTION);
 
         assertEquals(1, result.size());
-        verify(repoBook).findBookByGender(Genre.SCIENCE_FICTION);
+        verify(repoBook).findBookByGenre(Genre.SCIENCE_FICTION);
     }
 
     @Test
-    void getBookByGender_shouldThrow_whenNoBooks() {
-        when(repoBook.findBookByGender(Genre.FANTASY)).thenReturn(List.of());
+    void getBookByGenre_shouldThrow_whenNoBooks() {
+        when(repoBook.findBookByGenre(Genre.FANTASY)).thenReturn(List.of());
 
-        assertThatThrownBy(() -> underTest.getBookByGender(Genre.FANTASY))
+        assertThatThrownBy(() -> underTest.getBookByGenre(Genre.FANTASY))
                 .isInstanceOf(NotBooksAvailableException.class)
-                .hasMessageContaining("Gender not registered");
+                .hasMessageContaining("Genre not registered");
     }
     // BookServiceTest
     @Test

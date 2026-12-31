@@ -27,7 +27,7 @@ public abstract class  BookBaseDTO {
     private Long authorId;
 
     @NotNull
-    private Genre gender;
+    private Genre genre;
 
     @NotNull(message = "Year of publication must not be null")
     @Positive(message = "Year of publication must be a positive number")
