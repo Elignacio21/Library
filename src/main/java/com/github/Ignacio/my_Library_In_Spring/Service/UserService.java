@@ -15,7 +15,6 @@ import com.github.Ignacio.my_Library_In_Spring.Service.interfaces.UserServiceInt
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -107,15 +106,6 @@ public class UserService implements UserServiceInterface {
 
         logger.info("User '{}' created successfully with roles {}", input.getUsername(), assignedRoles);
         return mapper.toUserPublicResponse(user);
-    }
-
-    /**
-     * Configures and returns a PasswordEncoder bean.
-     *
-     * @return A PasswordEncoder instance.
-     */
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
     }
 
     /**
