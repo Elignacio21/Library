@@ -42,7 +42,7 @@ public class LoanController {
         LoanResponse result = service.createLoan(request, authentication.getName());
         logger.info("Loan created successfully - Loan ID: {}, Book ID: {}, User ID: {}",
                 result.getId(), result.getBook().id(), result.getUser().id());
-        return ResponseEntity.ok(result);
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
     /**

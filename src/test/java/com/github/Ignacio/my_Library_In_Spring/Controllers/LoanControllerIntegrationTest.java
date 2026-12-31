@@ -82,7 +82,7 @@ class LoanControllerIntegrationTest {
                         .content("""
                                 {"bookId": %d, "stock": 1}
                                 """.formatted(singleBook.getId())))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.user.id").value(owner.getId()));
 
         mockMvc.perform(post("/loans/multipleLoan")

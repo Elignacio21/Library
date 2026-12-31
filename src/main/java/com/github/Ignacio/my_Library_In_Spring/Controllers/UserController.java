@@ -139,20 +139,14 @@ public class UserController {
      * Deletes a user by their ID.
      *
      * @param id the ID of the user to be deleted
-     * @return ResponseEntity indicating the result of the deletion
+     * @return ResponseEntity with no content status
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteById(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteById(@PathVariable Long id) {
         logger.info("Deleting user with ID: {}", id);
-        boolean result = service.deleteUserById(id);
-
-        if (result) {
-            logger.info("User ID: {} deleted successfully", id);
-        } else {
-            logger.warn("User ID: {} could not be deleted (not found)", id);
-        }
-
-        return ResponseEntity.ok(result);
+        service.deleteUserById(id);
+        logger.info("User ID: {} deleted successfully", id);
+        return ResponseEntity.noContent().build();
     }
 
     /**
