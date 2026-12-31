@@ -26,8 +26,9 @@ All data is stored in MySQL: it survives restarting the server.
 
 ## Getting started
 
-Requirements: JDK 21, Docker with the Compose plugin, and Git. You do not need
-to install MySQL or Maven: the project includes the Maven wrapper (`mvnw`).
+Requirements: JDK 21, Docker with the Compose plugin, Git, `curl` and `jq`. You
+do not need to install MySQL or Maven: the project includes the Maven wrapper
+(`mvnw`).
 
 ```bash
 git clone <repository-url>
@@ -36,10 +37,13 @@ cd my-Library-In-Spring
 # 1. Create your local environment file (Compose reads it automatically)
 cp .env.example .env
 
-# 2. Start MySQL 8 and wait for its healthcheck
+# 2. (Optional) Set ADMIN_USERNAME, ADMIN_EMAIL and ADMIN_PASSWORD in .env
+#    if you want an administrator created at application startup.
+
+# 3. Start MySQL 8 and wait for its healthcheck
 docker compose up -d --wait
 
-# 3. Load the same variables for the application and start it
+# 4. Load the same variables for the application and start it
 set -a
 . ./.env
 set +a
@@ -49,8 +53,16 @@ set +a
 The example credentials and JWT secret are for local development only. Replace
 them before using the application outside your machine; never commit `.env` or
 real credentials. The MySQL data is kept in a Docker volume across restarts.
-To create an administrator at startup, set all three optional `ADMIN_*` values
-in `.env`. The application listens on `http://localhost:8081`.
+Compose starts only MySQL; the application runs in the foreground through
+Maven. If you set all three `ADMIN_*` values, restart the application so
+`DataInitializer` can create the administrator. The application listens on
+`http://localhost:8081`.
+
+Run the following to stop MySQL while keeping its data volume:
+
+```bash
+docker compose down
+```
 
 On Windows (PowerShell), set the corresponding `$env:DB_USER`, `$env:DB_PASS`
 and `$env:JWT_SECRET` values from `.env`, then run `mvnw.cmd spring-boot:run`.
@@ -72,17 +84,12 @@ environment variables are defined:
 - If any of them is missing or blank, the application starts normally without
   creating an administrator and logs an info message.
 - If a user with that name already exists, nothing is changed.
-- The administrator receives the roles `ADMIN` and `USER`.
+- The administrator receives the authorities `ROLE_ADMIN` and `ROLE_USER`.
 
 Use a long, unique password and never commit it to Git.
 
 Verify that it works by logging in (see [Authentication](#authentication)):
-
-```bash
-curl -X POST localhost:8081/signing -H "Content-Type: application/json" \
-  -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
-# {"username":"<admin-email>","token":"eyJ...","roles":["ADMIN","USER"]}
-```
+the runnable example below logs in and extracts the token automatically.
 
 > **Upgrading from an older version:** previous versions created an
 > administrator with a fixed, publicly known password. That password is still
@@ -108,18 +115,20 @@ overridden with an environment variable (Spring relaxed binding), so secrets
 never need to be written in the file.
 **Never commit real credentials or secrets to Git.**
 
-| Property / variable        | Description                                          | Default                                   |
-|----------------------------|------------------------------------------------------|-------------------------------------------|
-| `DB_USER`                  | MySQL user (**required**)                            | none                                      |
-| `DB_PASS`                  | MySQL password (**required**)                        | none                                      |
-| `ADMIN_USERNAME`           | Name of the administrator to create (optional, see [Administrator account](#administrator-account)) | none (no administrator is created) |
-| `ADMIN_EMAIL`              | Email of the administrator to create (optional)      | none                                      |
-| `ADMIN_PASSWORD`           | Password of the administrator to create (optional)   | none                                      |
-| `spring.datasource.url` (`SPRING_DATASOURCE_URL`) | JDBC URL of the database      | `jdbc:mysql://localhost:3306/library?useSSL=false&serverTimezone=UTC` |
-| `server.port` (`SERVER_PORT`) | HTTP port                                         | `8081`                                    |
-| `JWT_SECRET`               | JWT signing secret, **Base64** encoded (**required**) | none                                    |
-| `app.jwt.expiration-ms` (`APP_JWT_EXPIRATION_MS`) | Token lifetime in milliseconds (read as a `long`) | `3600000` (1 hour) |
-| `spring.jpa.hibernate.ddl-auto` | Schema management                               | `validate`                                |
+| Environment variable / property | Description | Default |
+|---------------------------------|-------------|---------|
+| `DB_USER` | MySQL user (**required** by the app and Compose) | none |
+| `DB_PASS` | MySQL password (**required** by the app and Compose) | none |
+| `JWT_SECRET` | Base64-encoded JWT signing secret (**required**, at least 32 bytes after decoding) | none |
+| `ADMIN_USERNAME` | Optional administrator username; set all three `ADMIN_*` variables to create the account | empty (no administrator) |
+| `ADMIN_EMAIL` | Optional administrator email; this is the login identifier | empty |
+| `ADMIN_PASSWORD` | Optional administrator password | empty |
+| `APP_JWT_EXPIRATIONMS` | JWT lifetime in milliseconds (`long`) | `3600000` (1 hour) |
+| `MYSQL_DATABASE` | Database created by Docker Compose | `library` |
+| `MYSQL_ROOT_PASSWORD` | MySQL root password used by Docker Compose (**required**) | none |
+| `SPRING_DATASOURCE_URL` | JDBC URL for the application | `jdbc:mysql://localhost:3306/library?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC` |
+| `SERVER_PORT` | HTTP port | `8081` |
+| `SPRING_PROFILES_ACTIVE` | Spring profile; use `dev` to expose Swagger UI and OpenAPI publicly | none |
 
 SQL statements are not logged by default. To enable them locally, activate the
 `dev` profile with `SPRING_PROFILES_ACTIVE=dev`.
@@ -132,10 +141,12 @@ app.admin.email=${ADMIN_EMAIL:}
 app.admin.password=${ADMIN_PASSWORD:}
 ```
 
-The token lifetime is configured like this (value in milliseconds):
+The token lifetime is configured by `app.jwt.expiration-ms` (value in
+milliseconds). Spring Boot's environment-variable form removes the hyphen, so
+use `APP_JWT_EXPIRATIONMS` (not `APP_JWT_EXPIRATION_MS`):
 
 ```properties
-# 1 hour. Use a short value: a stolen token is only useful until it expires.
+# 1 hour; override with APP_JWT_EXPIRATIONMS in the environment.
 app.jwt.expiration-ms=3600000
 ```
 
@@ -168,7 +179,7 @@ Response:
 {
   "username": "<admin-email>",
   "token": "eyJhbGciOiJIUzUxMiJ9...",
-  "roles": ["ADMIN", "USER"]
+  "roles": ["ROLE_ADMIN", "ROLE_USER"]
 }
 ```
 
@@ -187,118 +198,120 @@ secret and expire after `app.jwt.expiration-ms` milliseconds (**1 hour** by
 default). Once a token expires the API answers `401` and the client must log in
 again with `POST /signing`.
 
-**Authorization today:** the roles are `ADMIN` and `USER`, and routes under
-`/admin/**` are reserved for `ADMIN`, but no endpoint lives there yet. Any
-authenticated user can call every endpoint listed below.
+**Authorization:** `ROLE_USER` and `ROLE_ADMIN` are enforced per endpoint.
+Authenticated users can read the book and author catalogs; only administrators
+can create, update or delete books and authors. Users can read and update their
+own profile and manage their own loans; administrators can manage other users'
+profiles and loans. User lists, penalties and account deletion are administrator
+operations. The table below lists the required role for every API route.
 
 ## Try the API by hand
 
 With the server running and an administrator created (see
-[Administrator account](#administrator-account)), in another terminal (the ids
-are the ones returned by each response; the administrator is the first user, so
-it uses user id 1):
+[Administrator account](#administrator-account)), open another terminal in the
+repository root. The example uses `jq` to parse responses and generates unique
+names, so it does not depend on database IDs or a clean database:
 
 ```bash
-# 1. Log in and keep the token
-curl -X POST localhost:8081/signing -H "Content-Type: application/json" \
-  -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
-export TOKEN=<paste the token here>
+set -euo pipefail
+set -a
+. ./.env
+set +a
+: "${ADMIN_USERNAME:?Set ADMIN_USERNAME in .env}"
+: "${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}"
+: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}"
 
-# 2. Create an author (will be author 1)
-curl -X POST localhost:8081/authors \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"name":"Gabriel García Márquez","nationality":"Colombian","biography":"Colombian writer and Nobel Prize winner"}'
+BASE_URL=http://localhost:8081
+RUN_ID="$(date +%s)-$$"
+DEMO_USERNAME="reader-${RUN_ID}"
+DEMO_EMAIL="${DEMO_USERNAME}@example.test"
+DEMO_PASSWORD='reader-password-123'
 
-# 3. Create a book with 10 copies
-curl -X POST localhost:8081/books \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"title":"One Hundred Years of Solitude","authorId":1,"gender":"MAGICAL_REALISM","stock":10,"yearOfPublication":1967,"editorial":"Sudamericana"}'
+ADMIN_LOGIN=$(curl -fsS -X POST "$BASE_URL/signing" \
+  -H 'Content-Type: application/json' \
+  --data "$(jq -nc --arg email "$ADMIN_EMAIL" --arg password "$ADMIN_PASSWORD" \
+    '{email: $email, password: $password}')")
+ADMIN_TOKEN=$(jq -er '.token' <<<"$ADMIN_LOGIN")
 
-# 4. Create a user (the password needs 5+ characters)
-curl -X POST localhost:8081/users \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"username":"leo","email":"leo@example.com","password":"secret123"}'
+AUTHOR=$(curl -fsS -X POST "$BASE_URL/authors" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  --data "$(jq -nc --arg name "API demo author ${RUN_ID}" \
+    '{name: $name, nationality: "Colombian", biography: "Created from the README curl example"}')")
+AUTHOR_ID=$(jq -er '.id' <<<"$AUTHOR")
 
-# 5. Lend 2 copies of book 1 to user 2
-curl -X POST localhost:8081/loans \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"bookId":1,"idUser":2,"stock":2}'
+BOOK=$(curl -fsS -X POST "$BASE_URL/books" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  --data "$(jq -nc --arg title "API demo book ${RUN_ID}" --argjson authorId "$AUTHOR_ID" \
+    '{title: $title, authorId: $authorId, gender: "FICTION", stock: 10, yearOfPublication: 2020, editorial: "Demo Press"}')")
+BOOK_ID=$(jq -er '.id' <<<"$BOOK")
 
-# 6. The book now has 8 available copies
-curl localhost:8081/books/1 -H "Authorization: Bearer $TOKEN"
+USER=$(curl -fsS -X POST "$BASE_URL/users" \
+  -H 'Content-Type: application/json' \
+  --data "$(jq -nc --arg username "$DEMO_USERNAME" --arg email "$DEMO_EMAIL" --arg password "$DEMO_PASSWORD" \
+    '{username: $username, email: $email, password: $password}')")
+USER_ID=$(jq -er '.id' <<<"$USER")
 
-# 7. List the loans of user 2
-curl localhost:8081/loans/getLoansByUserId/2 -H "Authorization: Bearer $TOKEN"
+USER_LOGIN=$(curl -fsS -X POST "$BASE_URL/signing" \
+  -H 'Content-Type: application/json' \
+  --data "$(jq -nc --arg email "$DEMO_EMAIL" --arg password "$DEMO_PASSWORD" \
+    '{email: $email, password: $password}')")
+USER_TOKEN=$(jq -er '.token' <<<"$USER_LOGIN")
 
-# 8. Return the loan (use the loan id returned in step 5)
-curl -X PATCH localhost:8081/loans/1 -H "Authorization: Bearer $TOKEN"
-```
+# The loan is created for the authenticated user; LoanRequest has no idUser field.
+LOAN=$(curl -fsS -X POST "$BASE_URL/loans" \
+  -H "Authorization: Bearer $USER_TOKEN" -H 'Content-Type: application/json' \
+  --data "$(jq -nc --argjson bookId "$BOOK_ID" '{bookId: $bookId, stock: 2}')")
+LOAN_ID=$(jq -er '.id' <<<"$LOAN")
 
-Typical book response (step 6):
-
-```json
-{
-  "id": 1,
-  "title": "One Hundred Years of Solitude",
-  "authorName": "Gabriel García Márquez",
-  "authorId": 1,
-  "gender": "MAGICAL_REALISM",
-  "availableCopies": 8,
-  "totalCopies": 10,
-  "available": true
-}
-```
-
-Typical loan response (step 5):
-
-```json
-{
-  "id": 1,
-  "stock": 2,
-  "book": { "id": 1, "title": "One Hundred Years of Solitude" },
-  "user": { "id": 2, "name": "leo" },
-  "loanDate": "2026-11-29T10:15:30.123456",
-  "returnDate": "2026-12-09T10:15:30.123456",
-  "returned": false
-}
+curl -fsS "$BASE_URL/books/$BOOK_ID" -H "Authorization: Bearer $USER_TOKEN" | jq .
+curl -fsS "$BASE_URL/loans/getLoansByUserId/$USER_ID" \
+  -H "Authorization: Bearer $USER_TOKEN" | jq .
+curl -fsS -X PATCH "$BASE_URL/loans/$LOAN_ID" \
+  -H "Authorization: Bearer $USER_TOKEN" | jq .
 ```
 
 ## Endpoints
 
-All endpoints receive and return JSON. The base URL is
-`http://localhost:8081` (there is no `/api` prefix). Except for `POST /signing`
-and `POST /users` (registration), all business endpoints need the
-`Authorization: Bearer <token>` header. Swagger UI and OpenAPI are public only
-with the `dev` profile.
+Request and response bodies use JSON unless noted otherwise. The base URL is
+`http://localhost:8081` (there is no `/api` prefix). `POST /signing` and
+`POST /users` are public; every other business endpoint requires
+`Authorization: Bearer <token>`. Swagger UI and OpenAPI are public only with
+the `dev` profile.
+
+Roles below use `USER` and `ADMIN` as shorthand for the authorities
+`ROLE_USER` and `ROLE_ADMIN`. “Owner” means the authenticated account associated
+with the requested user or loan.
 
 ### Authentication
 
-| Method | Path       | Description                                          |
-|--------|------------|------------------------------------------------------|
-| POST   | `/signing` | Log in. Body: `email`, `password` → `token`, `roles` |
+| Method | Path | Required role | Description |
+|--------|------|---------------|-------------|
+| POST | `/signing` | Public | Log in with `email` and `password`; returns a JWT and roles. |
 
 ### Books
 
-| Method | Path                     | Description |
-|--------|--------------------------|-------------|
-| GET    | `/books`                 | List all books |
-| GET    | `/books/{id}`            | Get a book by id |
-| GET    | `/books/name/{name}`     | List books matching a title |
-| GET    | `/books/isAvailable`     | List books with available copies |
-| GET    | `/books/isNotAvailable`  | List books without available copies |
-| GET    | `/books/gender/{gender}` | List books of a genre (see [Genres](#genres)) |
-| POST   | `/books`                 | Create a book. Body: `title`, `authorId`, `gender`, `stock`, `yearOfPublication`, `editorial` → `201` |
-| PUT    | `/books/{id}`            | Replace a book. Body: `title`, `authorId`, `gender`, `yearOfPublication`, `editorial` |
-| PUT    | `/books/name/{name}`     | Same as above, looking the book up by title; returns `409` if ambiguous |
-| PATCH  | `/books/{id}`            | Partial update. Body: any of `title`, `gender`, `yearOfPublication`, `editorial` |
-| PATCH  | `/books/name/{name}`     | Same as above, looking the book up by title; returns `409` if ambiguous |
-| DELETE | `/books/{id}`            | Delete a book → `204` (no body) |
+| Method | Path | Required role | Description |
+|--------|------|---------------|-------------|
+| GET | `/books` | USER or ADMIN | List all books. |
+| GET | `/books/{id}` | USER or ADMIN | Get a book by ID. |
+| GET | `/books/name/{name}` | USER or ADMIN | Find books by title. |
+| GET | `/books/isAvailable` | USER or ADMIN | List books with available copies. |
+| GET | `/books/isNotAvailable` | USER or ADMIN | List books without available copies. |
+| GET | `/books/gender/{gender}` | USER or ADMIN | List books of a [genre](#genres). |
+| POST | `/books` | ADMIN | Create a book; body: `title`, `authorId`, `gender`, `stock`, `yearOfPublication`, `editorial` (`201`). |
+| PUT | `/books/{id}` | ADMIN | Replace book details; body: `title`, `authorId`, `gender`, `yearOfPublication`, `editorial`. |
+| PUT | `/books/name/{name}` | ADMIN | Replace book details by title; `409` if the title matches multiple books. |
+| PATCH | `/books/{id}` | ADMIN | Partially update `title`, `gender`, `yearOfPublication` and/or `editorial`. |
+| PATCH | `/books/name/{name}` | ADMIN | Partially update by title; `409` if the title matches multiple books. |
+| DELETE | `/books/{id}` | ADMIN | Delete a book (`204`); `409` if it has loan records. |
 
 Notes:
 
 - `stock` sets both the total and the available copies of the new book.
 - In a `PATCH`, `gender` is the name of the genre as text (for example
   `"FANTASY"`), and an unknown field is rejected. To change the author, use `PUT`.
+- Deleting a book with loan history returns `409 Conflict` and a descriptive
+  message, whether the loan is still active or has been returned.
 
 Example PATCH body:
 
@@ -308,34 +321,38 @@ Example PATCH body:
 
 ### Authors
 
-| Method | Path                    | Description |
-|--------|-------------------------|-------------|
-| GET    | `/authors`              | List all authors |
-| GET    | `/authors/{id}`         | Get an author by id |
-| GET    | `/authors/name/{name}`  | Get an author by name |
-| POST   | `/authors`              | Create an author. Body: `name`, `nationality`, `biography` |
-| PUT    | `/authors/{id}`         | Replace an author. Same body as `POST` |
-| PUT    | `/authors/name/{name}`  | Same as above, looking the author up by name |
-| PATCH  | `/authors/{id}`         | Partial update. Body: any of `name`, `nationality`, `biography` |
-| PATCH  | `/authors/name/{name}`  | Same as above, looking the author up by name |
-| DELETE | `/authors/{id}`         | Delete an author → `204` (no body) |
+| Method | Path | Required role | Description |
+|--------|------|---------------|-------------|
+| GET | `/authors` | USER or ADMIN | List all authors. |
+| GET | `/authors/{id}` | USER or ADMIN | Get an author by ID. |
+| GET | `/authors/name/{name}` | USER or ADMIN | Get an author by name. |
+| POST | `/authors` | ADMIN | Create an author; body: `name`, `nationality`, `biography` (`201`). |
+| PUT | `/authors/{id}` | ADMIN | Replace author details; same body as `POST`. |
+| PUT | `/authors/name/{name}` | ADMIN | Replace an author selected by name. |
+| PATCH | `/authors/{id}` | ADMIN | Partially update `name`, `nationality` and/or `biography`. |
+| PATCH | `/authors/name/{name}` | ADMIN | Partially update an author selected by name. |
+| DELETE | `/authors/{id}` | ADMIN | Delete an author (`204`); `409` if the author has books. |
+
+Deleting an author with associated books returns `409 Conflict` with a
+descriptive message.
 
 ### Users
 
-| Method | Path                      | Description |
-|--------|---------------------------|-------------|
-| GET    | `/users`                  | List all users |
-| GET    | `/users/{id}`             | Get a user by id |
-| GET    | `/users/isPenalized`      | List penalized users |
-| GET    | `/users/isNotPenalized`   | List users that are not penalized |
-| POST   | `/users`                  | Create a user. Body: `username`, `email`, `password` → `201` |
-| PUT    | `/users/{id}`             | Replace a user. Same body as `POST` |
-| PATCH  | `/users/{id}`             | Partial update. Body: `username` and/or `password` |
-| PATCH  | `/users/penalize/{id}`    | Penalize a user for 30 days |
-| DELETE | `/users/{id}`             | Delete a user → `204` (no body) |
+| Method | Path | Required role | Description |
+|--------|------|---------------|-------------|
+| GET | `/users` | ADMIN | List all users. |
+| GET | `/users/{id}` | Owner or ADMIN | Get your own user, or any user as an administrator. |
+| GET | `/users/isPenalized` | ADMIN | List penalized users. |
+| GET | `/users/isNotPenalized` | ADMIN | List users who are not penalized. |
+| POST | `/users` | Public | Register with `username`, `email`, `password` (`201`). |
+| PUT | `/users/{id}` | Owner or ADMIN | Replace user details; body: `username`, `email`, `password`. |
+| PATCH | `/users/{id}` | Owner or ADMIN | Update `username` and/or `password`. |
+| PATCH | `/users/penalize/{id}` | ADMIN | Penalize a user for 30 days. |
+| DELETE | `/users/{id}` | ADMIN | Delete a user (`204`); `409` if the user has loans. |
 
-Registration requires a non-blank, valid email address. Email addresses must
-be unique; attempting to register an email already in use returns `409 Conflict`.
+Registration requires a non-blank `username`, a non-blank valid `email`, and a
+non-blank `password` of at least five characters. Both usernames and email
+addresses must be unique; a duplicate returns `409 Conflict`.
 
 ```json
 {
@@ -359,20 +376,19 @@ User responses never include the password:
 
 ### Loans
 
-| Method | Path                         | Description |
-|--------|------------------------------|-------------|
-| POST   | `/loans`                     | Create a loan. Body: `bookId`, `idUser`, `stock` (number of copies) → `201` |
-| POST   | `/loans/multipleLoan`        | Create several loans for one user. Body: `idUser`, `bookIds` → `201` |
-| PATCH  | `/loans/{id}`                | Return a loan |
-| PATCH  | `/loans/returnMultipleLoans` | Return several loans. Body: a JSON array of loan ids |
-| GET    | `/loans/{id}`                | Get a loan by id |
-| GET    | `/loans/getLoansByUserId/{id}` | List all the loans of a user |
+| Method | Path | Required role | Description |
+|--------|------|---------------|-------------|
+| POST | `/loans` | USER or ADMIN | Borrow for the authenticated account; body: `bookId`, `stock` (`201`). |
+| POST | `/loans/multipleLoan` | USER or ADMIN | Borrow multiple books for the authenticated account; body: `bookIds` array (`201`). |
+| PATCH | `/loans/{id}` | Owner or ADMIN | Return one of your loans, or any loan as an administrator. |
+| PATCH | `/loans/returnMultipleLoans` | Owner or ADMIN | Return loans; body is an array of loan IDs. Non-admin users can return only their own. |
+| GET | `/loans/{id}` | Owner or ADMIN | Get one of your loans, or any loan as an administrator. |
+| GET | `/loans/getLoansByUserId/{id}` | Owner or ADMIN | List your loans, or another user's loans as an administrator. |
 
 Create several loans:
 
 ```json
 {
-  "idUser": 2,
   "bookIds": [
     { "bookId": 1, "stock": 2 },
     { "bookId": 3, "stock": 1 }
@@ -380,7 +396,9 @@ Create several loans:
 }
 ```
 
-Return several loans (the body is the array itself, not an object):
+`POST /loans` accepts only `bookId` and `stock`; the loan owner comes from the
+JWT, not a request field. Return several loans with `PATCH
+/loans/returnMultipleLoans`; its body is the array itself, not an object:
 
 ```json
 [8, 9]
@@ -432,11 +450,15 @@ A missing, invalid or expired token (`401`) uses the same format:
 
 | Status | When |
 |--------|------|
-| `400`  | Invalid request body (see `details`); invalid loan (quantity lower than 1, not enough copies, loan already returned); path parameter of the wrong type (for example an unknown genre, which lists the valid values) |
-| `401`  | Missing, invalid or expired token. Uses the same `ApiError` format as the other errors |
-| `403`  | The user is not allowed to do that, for example a penalized user trying to borrow a book |
-| `404`  | The resource does not exist, or a list endpoint has no results (empty lists are reported as `404`, not `204`) |
-| `409`  | A registration uses an email address that is already in use |
+| `200` | Successful reads, login, updates, loan returns and penalty operations. Empty user and loan lists are returned as `200` with `[]`. |
+| `201` | A book, author, user or loan was created. |
+| `204` | Successful deletion. The response has no body. |
+| `400` | Invalid request body/field, malformed JSON, unknown genre, invalid loan quantity, insufficient stock or an attempt to return an already-returned loan. Validation responses may include `details`. |
+| `401` | Missing, invalid or expired JWT, or invalid login credentials. |
+| `403` | The role or account owner is not allowed to perform the operation, or a penalized user tries to borrow. |
+| `404` | The requested resource does not exist. Empty `/authors`, `/books/name/{name}`, `/books/isAvailable`, `/books/isNotAvailable` and `/books/gender/{gender}` results also return `404`; other empty collection endpoints return `200` with `[]`. |
+| `409` | Duplicate username/email, an ambiguous title lookup, a concurrent book update, or deleting a book, author or user that is still referenced. Delete conflicts include a descriptive message. |
+| `500` | Unexpected server error; the response hides internal exception details. |
 
 ## Business rules
 
@@ -445,7 +467,8 @@ A missing, invalid or expired token (`401`) uses the same format:
   existing author, `yearOfPublication` and `stock` must be positive, and
   `gender` must be one of the genres below.
 - **Users:** `username` and a valid, unique `email` are required, and the
-  password must have at least 5 characters. New users receive the `USER` role.
+  password must have at least 5 characters. Login uses `email`. New users
+  receive the `ROLE_USER` authority.
 - **Loans:**
   - the quantity must be 1 or more and cannot exceed the available copies;
   - creating a loan subtracts the copies from the book, returning it adds them
@@ -460,6 +483,8 @@ A missing, invalid or expired token (`401`) uses the same format:
     penalties whose date has expired;
   - an administrator can penalize a user manually for 30 days with
     `PATCH /users/penalize/{id}`.
+- **Referenced deletes:** deleting a book with loan history, an author with
+  books, or a user with loans returns `409 Conflict` with a descriptive message.
 
 ### Genres
 
@@ -528,14 +553,9 @@ through `GlobalExceptionHandler`.
 
 ## Known limitations and roadmap
 
-- **Roles are not enforced per endpoint yet:** any authenticated user can call
-  every endpoint (see [Authentication](#authentication)).
 - **No refresh tokens:** tokens last 1 hour by default and cannot be renewed;
   the client has to log in again when one expires.
 - **Availability lists:** `/books/isAvailable` and `/books/isNotAvailable` may
   not reflect the current stock. Use the `availableCopies` and `available`
   fields of the book instead.
-- **Deleting referenced records:** deleting a book that has loans, or an author
-  that has books, is rejected by the database and the API does not return a
-  descriptive error yet.
-- **Planned:** pagination and sorting, refresh tokens and Docker support.
+- **Planned:** pagination and sorting.
