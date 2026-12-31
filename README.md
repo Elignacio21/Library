@@ -113,9 +113,12 @@ never need to be written in the file.
 | `ADMIN_PASSWORD`           | Password of the administrator to create (optional)   | none                                      |
 | `spring.datasource.url` (`SPRING_DATASOURCE_URL`) | JDBC URL of the database      | `jdbc:mysql://localhost:3306/library?useSSL=false&serverTimezone=UTC` |
 | `server.port` (`SERVER_PORT`) | HTTP port                                         | `8081`                                    |
-| `spring.app.password` (`SPRING_APP_PASSWORD`) | JWT signing secret, **Base64** encoded | development value in the file |
+| `JWT_SECRET`               | JWT signing secret, **Base64** encoded (**required**) | none                                    |
 | `app.jwt.expiration-ms` (`APP_JWT_EXPIRATION_MS`) | Token lifetime in milliseconds (read as a `long`) | `3600000` (1 hour) |
-| `spring.jpa.hibernate.ddl-auto` | Schema management                               | `update`                                  |
+| `spring.jpa.hibernate.ddl-auto` | Schema management                               | `validate`                                |
+
+SQL statements are not logged by default. To enable them locally, activate the
+`dev` profile with `SPRING_PROFILES_ACTIVE=dev`.
 
 The three `ADMIN_*` variables are mapped in `application.properties`:
 
@@ -132,11 +135,11 @@ The token lifetime is configured like this (value in milliseconds):
 app.jwt.expiration-ms=3600000
 ```
 
-In any shared or production environment, replace the JWT secret with your own
-random value of at least 32 bytes:
+Set the JWT secret through the `JWT_SECRET` environment variable to a random
+Base64-encoded value of at least 32 bytes:
 
 ```bash
-export SPRING_APP_PASSWORD=$(openssl rand -base64 64)
+export JWT_SECRET=$(openssl rand -base64 64)
 ```
 
 ## Authentication
