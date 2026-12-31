@@ -20,6 +20,7 @@ import java.util.Arrays;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -83,6 +84,34 @@ class BookPatchIntegrationTest {
     }
 
     @Test
+    void createsAndFiltersBooksByGenreUsingGenreJsonField() throws Exception {
+        Author author = createAuthor("genre-api-author");
+
+        mockMvc.perform(post("/books")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"genre-api-book","authorId":%d,"genre":"FICTION",
+                                "stock":5,"yearOfPublication":2020,"editorial":"test publisher"}
+                                """.formatted(author.getId())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.genre").value("FICTION"))
+                .andExpect(jsonPath("$.gender").doesNotExist());
+
+        mockMvc.perform(get("/books/genre/FICTION"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].genre").value("FICTION"))
+                .andExpect(jsonPath("$[0].gender").doesNotExist());
+
+        Book book = repositoryBook.findByTitle("genre-api-book").get(0);
+        mockMvc.perform(patch("/books/{id}", book.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"genre\":\"FANTASY\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.genre").value("FANTASY"))
+                .andExpect(jsonPath("$.gender").doesNotExist());
+    }
+
+    @Test
     void rejectsByNameUpdatesWhenTitlesAreDuplicated() throws Exception {
         Book firstBook = createBook("duplicate-title");
         Book secondBook = createBook("temporary-title");
@@ -92,7 +121,7 @@ class BookPatchIntegrationTest {
         mockMvc.perform(put("/books/name/duplicate-title")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"replacement","authorId":%d,"gender":"FICTION",
+                                {"title":"replacement","authorId":%d,"genre":"FICTION",
                                 "yearOfPublication":2020,"editorial":"publisher"}
                                 """.formatted(firstBook.getAuthor().getId())))
                 .andExpect(status().isConflict())
@@ -111,7 +140,7 @@ class BookPatchIntegrationTest {
 
         mockMvc.perform(patch("/books/{id}", book.getId())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"gender\":\"INVALID_GENRE\"}"))
+                        .content("{\"genre\":\"INVALID_GENRE\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString(
                         Arrays.toString(Genre.values()))));
@@ -148,7 +177,7 @@ class BookPatchIntegrationTest {
                 .title(title)
                 .author(author)
                 .editorial("test publisher")
-                .gender(Genre.FICTION)
+                .genre(Genre.FICTION)
                 .totalCopies(5)
                 .availableCopies(5)
                 .yearOfPublication(2020)

@@ -15,7 +15,7 @@ public class BookResponse {
     private String title;
     private String authorName;
     private Long authorId;
-    private String gender;
+    private String genre;
     private Integer availableCopies;
     private Integer totalCopies;
     private boolean available;

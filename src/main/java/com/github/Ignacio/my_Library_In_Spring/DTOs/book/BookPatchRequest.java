@@ -24,7 +24,7 @@ public class BookPatchRequest {
     @Positive(message = "authorId must be positive")
     private Long authorId;
 
-    private Genre gender;
+    private Genre genre;
 
     @Positive(message = "yearOfPublication must be positive")
     private Integer yearOfPublication;

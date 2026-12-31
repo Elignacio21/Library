@@ -38,12 +38,12 @@ public interface RepositoryBook extends JpaRepository<Book,Long> {
     List<Book> findBooksWithCopiesGreaterThan(@Param("minCopies") Integer minCopies);
 
     /**
-     * Custom query to find books by gender.
-     * @param gender The gender of the book.
-     * @return A list of books matching the specified gender.
+     * Custom query to find books by genre.
+     * @param genre The genre of the book.
+     * @return A list of books matching the specified genre.
      */
-    @Query("SELECT b FROM Book b WHERE b.gender = :gender")
-    List<Book> findBookByGender(@Param("gender") Genre gender);
+    @Query("SELECT b FROM Book b WHERE b.genre = :genre")
+    List<Book> findBookByGenre(@Param("genre") Genre genre);
 
     boolean existsByAuthorId(Long authorId);
 }

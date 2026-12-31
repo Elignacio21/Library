@@ -29,7 +29,11 @@ class SwaggerDocumentationIntegrationTest {
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.type").value("http"))
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.bearerFormat").value("JWT"))
-                .andExpect(jsonPath("$.security[0].bearerAuth").isArray());
+                .andExpect(jsonPath("$.security[0].bearerAuth").isArray())
+                .andExpect(jsonPath("$.paths['/books/genre/{genre}'].get").exists())
+                .andExpect(jsonPath("$.paths['/books/gender/{gender}']").doesNotExist())
+                .andExpect(jsonPath("$.components.schemas.BookResponse.properties.genre.type").value("string"))
+                .andExpect(jsonPath("$.components.schemas.BookResponse.properties.gender").doesNotExist());
     }
 
     @Test

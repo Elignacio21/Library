@@ -333,7 +333,7 @@ class LoanControllerIntegrationTest {
                 .title(title)
                 .author(author)
                 .editorial("test publisher")
-                .gender(Genre.FICTION)
+                .genre(Genre.FICTION)
                 .totalCopies(5)
                 .availableCopies(5)
                 .yearOfPublication(2020)

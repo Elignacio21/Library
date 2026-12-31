@@ -210,7 +210,7 @@ class StockConcurrencyIntegrationTest {
                 .title(title)
                 .author(author)
                 .editorial("test publisher")
-                .gender(Genre.FICTION)
+                .genre(Genre.FICTION)
                 .totalCopies(10)
                 .availableCopies(availableCopies)
                 .yearOfPublication(2020)

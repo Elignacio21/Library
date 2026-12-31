@@ -242,7 +242,7 @@ AUTHOR_ID=$(jq -er '.id' <<<"$AUTHOR")
 BOOK=$(curl -fsS -X POST "$BASE_URL/books" \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
   --data "$(jq -nc --arg title "API demo book ${RUN_ID}" --argjson authorId "$AUTHOR_ID" \
-    '{title: $title, authorId: $authorId, gender: "FICTION", stock: 10, yearOfPublication: 2020, editorial: "Demo Press"}')")
+    '{title: $title, authorId: $authorId, genre: "FICTION", stock: 10, yearOfPublication: 2020, editorial: "Demo Press"}')")
 BOOK_ID=$(jq -er '.id' <<<"$BOOK")
 
 USER=$(curl -fsS -X POST "$BASE_URL/users" \
@@ -297,18 +297,23 @@ with the requested user or loan.
 | GET | `/books/name/{name}` | USER or ADMIN | Find books by title. |
 | GET | `/books/isAvailable` | USER or ADMIN | List books with available copies. |
 | GET | `/books/isNotAvailable` | USER or ADMIN | List books without available copies. |
-| GET | `/books/gender/{gender}` | USER or ADMIN | List books of a [genre](#genres). |
-| POST | `/books` | ADMIN | Create a book; body: `title`, `authorId`, `gender`, `stock`, `yearOfPublication`, `editorial` (`201`). |
-| PUT | `/books/{id}` | ADMIN | Replace book details; body: `title`, `authorId`, `gender`, `yearOfPublication`, `editorial`. |
+| GET | `/books/genre/{genre}` | USER or ADMIN | List books of a [genre](#genres). |
+| POST | `/books` | ADMIN | Create a book; body: `title`, `authorId`, `genre`, `stock`, `yearOfPublication`, `editorial` (`201`). |
+| PUT | `/books/{id}` | ADMIN | Replace book details; body: `title`, `authorId`, `genre`, `yearOfPublication`, `editorial`. |
 | PUT | `/books/name/{name}` | ADMIN | Replace book details by title; `409` if the title matches multiple books. |
-| PATCH | `/books/{id}` | ADMIN | Partially update `title`, `gender`, `yearOfPublication` and/or `editorial`. |
+| PATCH | `/books/{id}` | ADMIN | Partially update `title`, `genre`, `yearOfPublication` and/or `editorial`. |
 | PATCH | `/books/name/{name}` | ADMIN | Partially update by title; `409` if the title matches multiple books. |
 | DELETE | `/books/{id}` | ADMIN | Delete a book (`204`); `409` if it has loan records. |
+
+**Breaking change:** book requests and responses now use `genre`, and the genre
+filter is `/books/genre/{genre}`. The former `gender` JSON field and
+`/books/gender/{gender}` route are no longer supported; update clients when
+upgrading to this major version.
 
 Notes:
 
 - `stock` sets both the total and the available copies of the new book.
-- In a `PATCH`, `gender` is the name of the genre as text (for example
+- In requests and responses, `genre` is the name of the genre as text (for example
   `"FANTASY"`), and an unknown field is rejected. To change the author, use `PUT`.
 - Deleting a book with loan history returns `409 Conflict` and a descriptive
   message, whether the loan is still active or has been returned.
@@ -316,7 +321,7 @@ Notes:
 Example PATCH body:
 
 ```json
-{ "title": "1984", "gender": "FICTION", "yearOfPublication": 1949 }
+{ "title": "1984", "genre": "FICTION", "yearOfPublication": 1949 }
 ```
 
 ### Authors
@@ -456,7 +461,7 @@ A missing, invalid or expired token (`401`) uses the same format:
 | `400` | Invalid request body/field, malformed JSON, unknown genre, invalid loan quantity, insufficient stock or an attempt to return an already-returned loan. Validation responses may include `details`. |
 | `401` | Missing, invalid or expired JWT, or invalid login credentials. |
 | `403` | The role or account owner is not allowed to perform the operation, or a penalized user tries to borrow. |
-| `404` | The requested resource does not exist. Empty `/authors`, `/books/name/{name}`, `/books/isAvailable`, `/books/isNotAvailable` and `/books/gender/{gender}` results also return `404`; other empty collection endpoints return `200` with `[]`. |
+| `404` | The requested resource does not exist. Empty `/authors`, `/books/name/{name}`, `/books/isAvailable`, `/books/isNotAvailable` and `/books/genre/{genre}` results also return `404`; other empty collection endpoints return `200` with `[]`. |
 | `409` | Duplicate username/email, an ambiguous title lookup, a concurrent book update, or deleting a book, author or user that is still referenced. Delete conflicts include a descriptive message. |
 | `500` | Unexpected server error; the response hides internal exception details. |
 
@@ -465,7 +470,7 @@ A missing, invalid or expired token (`401`) uses the same format:
 - **Authors:** `name`, `nationality` and `biography` are required.
 - **Books:** `title` and `editorial` are required, `authorId` must belong to an
   existing author, `yearOfPublication` and `stock` must be positive, and
-  `gender` must be one of the genres below.
+  `genre` must be one of the genres below.
 - **Users:** `username` and a valid, unique `email` are required, and the
   password must have at least 5 characters. Login uses `email`. New users
   receive the `ROLE_USER` authority.
@@ -501,7 +506,8 @@ Author 1 ──── * Book 1 ──── * Loan * ──── 1 User
 Tables: `author`, `book`, `loan`, `user` and `user_roles` (the roles of each
 user). A book keeps its `totalCopies` and its `availableCopies`; a loan stores
 how many copies were borrowed (`stock`), the loan and return dates and whether
-it was returned.
+it was returned. Flyway migration `V3` renames the book column from `gender` to
+`genre` while preserving existing values.
 
 ## Tests
 

@@ -182,7 +182,7 @@ public class BookService implements BookServiceInterface {
 
 
         bookUpdate.setTitle(update.getTitle());
-        bookUpdate.setGender(update.getGender());
+        bookUpdate.setGenre(update.getGenre());
         bookUpdate.setYearOfPublication(update.getYearOfPublication());
         bookUpdate.setEditorial(update.getEditorial());
 
@@ -240,8 +240,8 @@ public class BookService implements BookServiceInterface {
                     .orElseThrow(() -> new NotFoundException("Author with id: " + update.getAuthorId() + " not found"));
             book.setAuthor(author);
         }
-        if (update.getGender() != null) {
-            book.setGender(update.getGender());
+        if (update.getGenre() != null) {
+            book.setGenre(update.getGenre());
         }
         if (update.getYearOfPublication() != null) {
             book.setYearOfPublication(update.getYearOfPublication());
@@ -356,21 +356,21 @@ public class BookService implements BookServiceInterface {
     }
 
     /**
-     * Retrieves all books by a specific gender.
-     * @param gender the gender to filter books by
-     * @return a list of BookResponse objects representing books of the specified gender
-     * @throws NotBooksAvailableException if no books of the specified gender are found
+     * Retrieves all books by a specific genre.
+     * @param genre the genre to filter books by
+     * @return a list of BookResponse objects representing books of the specified genre
+     * @throws NotBooksAvailableException if no books of the specified genre are found
      */
-    public List<BookResponse> getBookByGender(Genre gender) {
-        logger.info("Searching for books by gender: '{}'", gender);
-        List<Book> list = repoBook.findBookByGender(gender);
+    public List<BookResponse> getBookByGenre(Genre genre) {
+        logger.info("Searching for books by genre: '{}'", genre);
+        List<Book> list = repoBook.findBookByGenre(genre);
 
         if (list.isEmpty()) {
-            logger.warn("No books found for gender: '{}'", gender);
-            throw new NotBooksAvailableException("Gender not registered");
+            logger.warn("No books found for genre: '{}'", genre);
+            throw new NotBooksAvailableException("Genre not registered");
         }
 
-        logger.debug("Found {} books with gender '{}'", list.size(), gender);
+        logger.debug("Found {} books with genre '{}'", list.size(), genre);
         return list.stream().map(mapper::toBookResponse).toList();
     }
 
